@@ -321,25 +321,94 @@ function jacobian(f::FluxMatrix; efficiency, self_regulation)
 end
 
 """
-    SignedDigraph(S; meta = MatrixMetadata())
-    SignedDigraph(x::InteractionMatrix)
+    SignedDigraph(S; unknown = falses(size(S)), meta = MatrixMetadata())
+    SignedDigraph(x::InteractionMatrix; atol = ...)
+    SignedDigraph(sp::ResilienceCore.SignPattern; meta = nothing)
+    SignedDigraph(cld::CausalLoopDiagrams.AbstractCausalLoopDiagram; meta = nothing)
 
 A sign pattern (entries −1, 0, +1) of the effects of species on each other, as used in loop
-analysis and qualitative press-perturbation analysis. The second form takes the signs of the
-Jacobian or community matrix of `x`.
+analysis and qualitative press-perturbation analysis, together with a boolean mask `unknown`
+marking links that exist but whose sign is indeterminate (matching `ResilienceCore.SignPattern`
+and `CausalLoopDiagrams.INDETERMINATE`). Entries where `unknown[i, j]` is `true` are zeroed in
+`S`. Conversion from an [`InteractionMatrix`](@ref) records provenance in `meta.derivation`.
 """
 struct SignedDigraph <: InteractionMatrix
     S::Matrix{Int8}
+    unknown::BitMatrix
     meta::MatrixMetadata
-    function SignedDigraph(S::AbstractMatrix; meta::MatrixMetadata = MatrixMetadata())
+    function SignedDigraph(S::AbstractMatrix;
+                           unknown::AbstractMatrix{Bool} = falses(size(S)),
+                           meta::MatrixMetadata = MatrixMetadata())
         n = checksquare(S, "S")
         all(in((-1, 0, 1)), S) || throw(ArgumentError("a sign pattern has entries −1, 0 or +1"))
-        return new(Matrix{Int8}(S), checkmeta(meta, n))
+        size(unknown) == size(S) ||
+            throw(DimensionMismatch("unknown must have the size of S, $(size(S))"))
+        u = BitMatrix(unknown)
+        s = Matrix{Int8}(S)
+        s[u] .= 0
+        return new(s, u, checkmeta(meta, n))
     end
 end
 matrix(s::SignedDigraph) = s.S
-SignedDigraph(x::Union{Jacobian,CommunityMatrix,AlphaMatrix}) =
-    SignedDigraph(Int8.(sign.(matrix(x))); meta = derived(x.meta, "signs of $(nameof(typeof(x)))"))
+
+"""
+    unknown_links(s::SignedDigraph) -> BitMatrix
+
+The boolean mask of links in `s` whose sign is unknown (indeterminate). Entries where
+`unknown_links(s)[i, j]` is `true` have `matrix(s)[i, j] == 0`.
+"""
+unknown_links(s::SignedDigraph) = s.unknown
+
+function _signs_with_atol(M::AbstractMatrix, atol::Real)
+    atol >= 0 || throw(ArgumentError("atol must be nonnegative, got $atol"))
+    n = size(M, 1)
+    S = zeros(Int8, n, n)
+    for j in 1:n, i in 1:n
+        v = M[i, j]
+        if v > atol
+            S[i, j] = Int8(1)
+        elseif v < -atol
+            S[i, j] = Int8(-1)
+        end
+    end
+    return S
+end
+
+SignedDigraph(s::SignedDigraph; meta::MatrixMetadata = s.meta) =
+    SignedDigraph(s.S; unknown = s.unknown, meta = meta)
+
+SignedDigraph(x::Union{Jacobian,CommunityMatrix,AlphaMatrix}; atol::Real = 0.0) =
+    SignedDigraph(_signs_with_atol(matrix(x), atol);
+                  meta = derived(x.meta, "signs of $(nameof(typeof(x)))"))
+
+function SignedDigraph(f::FluxMatrix; atol::Real = 1e-12)
+    atol >= 0 || throw(ArgumentError("atol must be nonnegative, got $atol"))
+    n = nspecies(f)
+    S = zeros(Int8, n, n)
+    unk = falses(n, n)
+    for j in 1:n, i in 1:n
+        pos = f.F[i, j] > atol
+        neg = f.F[j, i] > atol
+        if pos && neg
+            unk[i, j] = true
+        elseif pos
+            S[i, j] = Int8(1)
+        elseif neg
+            S[i, j] = Int8(-1)
+        end
+    end
+    return SignedDigraph(S; unknown = unk, meta = derived(f.meta, "trophic signs of FluxMatrix"))
+end
+
+function SignedDigraph(sp::SignPattern; meta::Union{Nothing,MatrixMetadata} = nothing)
+    m = if meta === nothing
+        MatrixMetadata(; taxa = sp.labels === nothing ? String[] : copy(sp.labels),
+                         derivation = "from ResilienceCore.SignPattern")
+    else
+        meta
+    end
+    return SignedDigraph(sp.S; unknown = sp.unknown, meta = m)
+end
 
 """
     ProbabilisticNetwork(P; meta = MatrixMetadata())
@@ -358,6 +427,36 @@ struct ProbabilisticNetwork <: InteractionMatrix
 end
 matrix(p::ProbabilisticNetwork) = p.P
 Base.rand(rng::AbstractRNG, p::ProbabilisticNetwork) = rand(rng, size(p.P)...) .< p.P
+
+function SignedDigraph(p::ProbabilisticNetwork; atol::Real = 1e-12)
+    atol >= 0 || throw(ArgumentError("atol must be nonnegative, got $atol"))
+    n = nspecies(p)
+    unk = BitMatrix(p.P .> atol)
+    return SignedDigraph(zeros(Int8, n, n); unknown = unk,
+                         meta = derived(p.meta, "unsigned link support of ProbabilisticNetwork"))
+end
+
+"""
+    signed_digraph(x::InteractionMatrix; atol = 1e-12) -> SignedDigraph
+
+Extract the [`SignedDigraph`](@ref) of an interaction matrix `x`, treating entries with
+magnitude at most `atol` as zero and recording the conversion in [`MatrixMetadata`](@ref).
+
+- For [`Jacobian`](@ref), [`CommunityMatrix`](@ref) and [`AlphaMatrix`](@ref), entry `(i, j)`
+  takes the sign of `matrix(x)[i, j]` (zero when `abs(matrix(x)[i, j]) ≤ atol`).
+- For [`FluxMatrix`](@ref), resource `j` positively affects consumer `i` (`+1`) when
+  `F[i, j] > atol`, consumer `j` negatively affects resource `i` (`-1`) when `F[j, i] > atol`,
+  and reciprocal feeding (`F[i, j] > atol` and `F[j, i] > atol`) is marked in
+  [`unknown_links`](@ref).
+- For [`ProbabilisticNetwork`](@ref), entries with `P[i, j] > atol` are marked in
+  [`unknown_links`](@ref).
+- For [`SignedDigraph`](@ref), `x` is returned unchanged.
+"""
+signed_digraph(s::SignedDigraph; atol::Real = 1e-12) = s
+signed_digraph(x::Union{Jacobian,CommunityMatrix,AlphaMatrix}; atol::Real = 1e-12) =
+    SignedDigraph(x; atol = atol)
+signed_digraph(f::FluxMatrix; atol::Real = 1e-12) = SignedDigraph(f; atol = atol)
+signed_digraph(p::ProbabilisticNetwork; atol::Real = 1e-12) = SignedDigraph(p; atol = atol)
 
 # ResilienceCore's metrics on the typed Jacobian, dispatching to ContinuousJacobian or DiscreteJacobian
 for f in (:resilience, :isstable, :reactivity, :amplification_envelope, :propagator, :max_amplification,

@@ -22,6 +22,8 @@ FluxMatrix
 jacobian(::AlphaMatrix)
 jacobian(::FluxMatrix)
 SignedDigraph
+unknown_links
+signed_digraph
 ProbabilisticNetwork
 ```
 

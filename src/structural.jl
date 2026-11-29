@@ -56,11 +56,30 @@ end
 """
     SignPattern(s::SignedDigraph)
 
-The sign pattern of `s` as a `ResilienceCore.SignPattern`, labelled with its taxa when they
-are recorded. The qualitative analyses, [`quasi_sign_stability`](@ref) and
-[`press_sign_determinacy`](@ref), are ResilienceCore's, applied to it.
+The sign pattern of `s` as a `ResilienceCore.SignPattern`, preserving `S`, `unknown`
+([`unknown_links`](@ref)), and taxa labels when recorded. The qualitative analyses,
+[`quasi_sign_stability`](@ref) and [`press_sign_determinacy`](@ref), are ResilienceCore's,
+applied to it.
 """
-SignPattern(s::SignedDigraph) = SignPattern(s.S; labels = isempty(s.meta.taxa) ? nothing : s.meta.taxa)
+SignPattern(s::SignedDigraph) =
+    SignPattern(s.S; labels = isempty(s.meta.taxa) ? nothing : s.meta.taxa, unknown = s.unknown)
+
+"""
+    sign_diagram(sd::SignedDigraph) -> CausalLoopDiagram
+    sign_diagram(x::InteractionMatrix; atol = 1e-12) -> CausalLoopDiagram
+    sign_diagram(sp::SignPattern) -> CausalLoopDiagram
+
+Convert a [`SignedDigraph`](@ref), any [`InteractionMatrix`](@ref) (via [`signed_digraph`](@ref)),
+or a `ResilienceCore.SignPattern` into a `CausalLoopDiagrams.CausalLoopDiagram` (requires
+`using CausalLoopDiagrams`).
+
+Entry `(i, j)` of the interaction matrix is the effect of species `j` on species `i`, so it
+becomes a link from factor `j` to factor `i`: `+1` maps to `POSITIVE`, `-1` to `NEGATIVE`,
+`unknown_links(sd)[i, j]` to `INDETERMINATE`, and `0` (when not unknown) omits the link
+(`NO_EFFECT`). Factor names preserve [`taxa`](@ref) in row order. Use `SignedDigraph(cld)` for
+the lossless inverse.
+"""
+function sign_diagram end
 
 """
     quasi_sign_stability([rng], s::SignedDigraph; samples = 10_000)

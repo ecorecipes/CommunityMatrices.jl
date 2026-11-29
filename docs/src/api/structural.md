@@ -9,6 +9,7 @@ feasibility_domain
 structural_vector
 feasibility_angle
 SignPattern(::SignedDigraph)
+sign_diagram
 quasi_sign_stability
 press_sign_determinacy
 ```

@@ -44,11 +44,72 @@
 
     # a self-regulated prey and its predator: sign-stable, press responses fully determined
     sd = SignedDigraph([-1 -1; 1 0])
+    @test unknown_links(sd) == falses(2, 2)
     @test quasi_sign_stability(rng, sd; samples = 2000).fraction == 1
     pr = press_sign_determinacy(rng, sd; samples = 2000)
     @test all(pr.determinacy .== 1)
     @test pr.sign[1, 1] == 0 && pr.sign[2, 1] == 1     # pressing the prey feeds the predator only
     @test SignedDigraph(J).S == Int8.(sign.(matrix(J)))
+
+    # SignedDigraph unknown links and 100% lossless SignPattern round-tripping
+    unk = BitMatrix([false false true; false false false; true false false])
+    Sraw = [Int8(-1) Int8(-1) Int8(1); Int8(1) Int8(0) Int8(-1); Int8(-1) Int8(1) Int8(-1)]
+    sd_unk = SignedDigraph(Sraw; unknown = unk, meta = MatrixMetadata(taxa = ["Plant", "Herb", "Omni"]))
+    @test unknown_links(sd_unk) == unk
+    @test all(sd_unk.S[unk] .== 0)                     # S[unknown] zeroed to match ResilienceCore.SignPattern
+    @test sd_unk.S[.!unk] == Sraw[.!unk]
+    @test_throws DimensionMismatch SignedDigraph(Sraw; unknown = falses(2, 2))
+
+    sp_unk = SignPattern(sd_unk)
+    @test sp_unk.S == sd_unk.S
+    @test sp_unk.unknown == sd_unk.unknown
+    @test sp_unk.labels == ["Plant", "Herb", "Omni"]
+    sd_rt = SignedDigraph(sp_unk)
+    @test sd_rt.S == sd_unk.S
+    @test unknown_links(sd_rt) == unknown_links(sd_unk)
+    @test taxa(sd_rt) == ["Plant", "Herb", "Omni"]
+    @test occursin("SignPattern", matrix_metadata(sd_rt).derivation)
+
+    # unlabeled SignPattern round-trip preserves empty meta.taxa / labels === nothing
+    sp_nolab = SignPattern([-1 0; 1 -1]; unknown = BitMatrix([false true; false false]))
+    sd_nolab = SignedDigraph(sp_nolab)
+    @test isempty(matrix_metadata(sd_nolab).taxa)
+    sp_nolab_rt = SignPattern(sd_nolab)
+    @test sp_nolab_rt.labels === nothing
+    @test sp_nolab_rt.S == sp_nolab.S && sp_nolab_rt.unknown == sp_nolab.unknown
+
+    # quasi_sign_stability & press_sign_determinacy honor unknown links on SignedDigraph
+    q_sd = quasi_sign_stability(Xoshiro(99), sd_unk; samples = 1000)
+    q_sp = quasi_sign_stability(Xoshiro(99), sp_unk; samples = 1000)
+    @test q_sd == q_sp
+
+    # signed_digraph on Jacobian, CommunityMatrix, AlphaMatrix, FluxMatrix, ProbabilisticNetwork
+    Jtiny = Jacobian([-1.0 1e-14; -1e-14 -2.0], [1.0, 1.0];
+                     meta = MatrixMetadata(taxa = ["X", "Y"], derivation = "analytic"))
+    sd_j = signed_digraph(Jtiny; atol = 1e-12)
+    @test sd_j.S == Int8[-1 0; 0 -1]
+    @test unknown_links(sd_j) == falses(2, 2)
+    @test taxa(sd_j) == ["X", "Y"]
+    @test occursin("analytic", matrix_metadata(sd_j).derivation)
+    @test occursin("Jacobian", matrix_metadata(sd_j).derivation)
+    @test signed_digraph(per_capita(Jtiny); atol = 1e-12).S == Int8[-1 0; 0 -1]
+    @test signed_digraph(sd_j) === sd_j
+
+    # FluxMatrix with one-way predation and reciprocal predation (intraguild -> unknown)
+    F_igp = [0.0 0.0 0.0; 1.0 0.0 0.2; 0.5 0.3 0.0]
+    fm_igp = FluxMatrix(F_igp, [2.0, 1.0, 0.8]; meta = MatrixMetadata(taxa = ["R", "C1", "C2"]))
+    sd_fm = signed_digraph(fm_igp)
+    @test sd_fm.S[2, 1] == 1 && sd_fm.S[1, 2] == -1
+    @test sd_fm.S[3, 1] == 1 && sd_fm.S[1, 3] == -1
+    @test unknown_links(sd_fm)[2, 3] && unknown_links(sd_fm)[3, 2]
+    @test sd_fm.S[2, 3] == 0 && sd_fm.S[3, 2] == 0
+    @test occursin("FluxMatrix", matrix_metadata(sd_fm).derivation)
+
+    # ProbabilisticNetwork maps active links to unknown signs
+    pn = ProbabilisticNetwork([0.0 0.8; 0.0 0.0]; meta = MatrixMetadata(taxa = ["A", "B"]))
+    sd_pn = signed_digraph(pn)
+    @test sd_pn.S == zeros(Int8, 2, 2)
+    @test unknown_links(sd_pn) == BitMatrix([false true; false false])
 
     # the typed Jacobian and ResilienceCore's ContinuousJacobian carry the same matrix and state
     op = ContinuousJacobian(J)

@@ -51,9 +51,9 @@ export ContinuousTime, DiscreteTime, ContinuousJacobian, DiscreteJacobian, times
        derivation_events, derivation_ledger
 # this package
 export MatrixMetadata, InteractionMatrix, matrix, matrix_metadata, taxa, nspecies, AlphaMatrix, glv_rhs!, equilibrium,
-       isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, ProbabilisticNetwork,
-       subcommunity, invasion_rates, steady_state, glv_trajectory
-export feasibility_domain, structural_vector, feasibility_angle
+       isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, unknown_links, signed_digraph,
+       ProbabilisticNetwork, subcommunity, invasion_rates, steady_state, glv_trajectory
+export feasibility_domain, structural_vector, feasibility_angle, sign_diagram
 export smap_jacobians, invariability
 export GLVCommunity
 export read_kinlock, alpha_from_rii, read_adler, read_stein
