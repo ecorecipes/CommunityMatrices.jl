@@ -21,7 +21,8 @@ Interaction matrices of ecological communities, and what can be said about stabi
 The resilience metrics themselves (`resilience`, `reactivity`, `max_amplification`, the median
 metrics, `stochastic_invariability`, the sensitivities, and `jacobian_profile` for all eleven at once) come from
 [ResilienceCore.jl](https://github.com/ecorecipes/ResilienceCore.jl) and are re-exported; they
-accept a [`Jacobian`](@ref) directly, through its `ContinuousJacobian`.
+accept a [`Jacobian`](@ref) directly, through its `ContinuousJacobian` or `DiscreteJacobian`
+according to its time semantics.
 """
 module CommunityMatrices
 
@@ -32,7 +33,8 @@ using Statistics: mean, std
 using OrdinaryDiffEqTsit5: Tsit5
 using Random: Random, AbstractRNG
 using SciMLBase: SciMLBase, ODEProblem, DiscreteCallback
-using ResilienceCore: ResilienceCore, ContinuousTime, EquilibriumJacobian, ContinuousJacobian, resilience, isstable,
+using ResilienceCore: ResilienceCore, ContinuousTime, DiscreteTime, EquilibriumJacobian,
+                      ContinuousJacobian, DiscreteJacobian, timesemantics, resilience, isstable,
                       reactivity, amplification_envelope, propagator, max_amplification, pulse_covariance,
                       median_reactivity, median_displacement, median_max_amplification, median_resilience,
                       sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability,
@@ -40,7 +42,8 @@ using ResilienceCore: ResilienceCore, ContinuousTime, EquilibriumJacobian, Conti
 import ResilienceCore: jacobian, SignPattern, quasi_sign_stability, press_sign_determinacy
 
 # re-exported from ResilienceCore
-export ContinuousJacobian, resilience, isstable, reactivity, amplification_envelope, max_amplification,
+export ContinuousTime, DiscreteTime, ContinuousJacobian, DiscreteJacobian, timesemantics,
+       resilience, isstable, reactivity, amplification_envelope, max_amplification,
        pulse_covariance, median_reactivity, median_displacement, median_max_amplification, median_resilience,
        sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability, applicable_metrics,
        linearise, jacobian, jacobian_profile, stability_profile, SignPattern, quasi_sign_stability, press_sign_determinacy

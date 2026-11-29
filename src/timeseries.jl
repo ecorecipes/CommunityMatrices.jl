@@ -12,10 +12,13 @@ species) by the S-map. For each target time `t*`, every `xᵢ(t + 1)` is regress
 `x(t)` (with intercept), weighting each past state by `exp(−theta d / d̄)`, where `d` is its
 distance from `x(t*)` and `d̄` the mean distance; `ridge > 0` adds an L2 penalty on the slopes.
 The slopes form the one-step map Jacobian `Φ(t*)`. With `continuous = true` it is converted to
-a continuous-time [`Jacobian`](@ref) by `log(Φ)/dt` (real part); otherwise `Φ` is returned in
-a `Jacobian` (map) and only its spectral radius is meaningful for stability. `theta = 0` gives
-one global linear (VAR(1)) fit. Returns a vector of `Jacobian`s, one per element of `times`,
-each with the state `x(t*)` as its equilibrium field (a reference state, not an equilibrium).
+a continuous-time [`Jacobian`](@ref) (`time = :continuous`) by `log(Φ)/dt` (real part);
+otherwise `Φ` is returned in a discrete-time [`Jacobian`](@ref) (`time = :discrete`), which
+converts to `ResilienceCore.DiscreteJacobian` via `linearise` or `DiscreteJacobian` so all
+ResilienceCore metrics use discrete-time semantics (e.g. `resilience = -log(ρ(Φ))`,
+`isstable = ρ(Φ) < 1`). `theta = 0` gives one global linear (VAR(1)) fit. Returns a vector of
+`Jacobian`s, one per element of `times`, each with the state `x(t*)` as its equilibrium field
+(a reference state, not an equilibrium).
 """
 function smap_jacobians(X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0, dt::Real = 1.0,
                         times = 1:(size(X, 1) - 1), continuous::Bool = true,
@@ -39,7 +42,8 @@ function smap_jacobians(X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0,
         β = (D' * Wd + P) \ (Wd' * Yl)
         Φ = Matrix(β[2:end, :]')
         J = continuous ? real.(log(complex.(Φ))) ./ dt : Φ
-        push!(out, Jacobian(J, x; meta = derived(meta, note)))
+        push!(out, Jacobian(J, x; meta = derived(meta, note),
+                            time = continuous ? :continuous : :discrete))
     end
     return out
 end

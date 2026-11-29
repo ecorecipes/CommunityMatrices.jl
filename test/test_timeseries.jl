@@ -11,7 +11,27 @@
     end
     js = smap_jacobians(X; theta = 0.0, times = [T ÷ 2])
     @test maximum(abs, matrix(js[1]) - J) < 0.03
+    @test js[1].time === :continuous
+    @test timesemantics(js[1]) === ContinuousTime()
+    @test linearise(js[1]) isa ContinuousJacobian
+    @test ContinuousJacobian(js[1]) isa ContinuousJacobian
+    @test_throws ArgumentError DiscreteJacobian(js[1])
     @test resilience(js[1]) ≈ resilience(ContinuousJacobian(J)) atol = 0.03
+
+    # discrete-time S-map (continuous = false): returns a discrete Jacobian converting to DiscreteJacobian
+    jd = smap_jacobians(X; theta = 0.0, times = [T ÷ 2], continuous = false)
+    @test maximum(abs, matrix(jd[1]) - Φ) < 0.03
+    @test jd[1].time === :discrete
+    @test timesemantics(jd[1]) === DiscreteTime()
+    @test linearise(jd[1]) isa DiscreteJacobian
+    @test DiscreteJacobian(jd[1]) isa DiscreteJacobian
+    @test_throws ArgumentError ContinuousJacobian(jd[1])
+    @test_throws ArgumentError per_capita(jd[1])
+    @test isstable(jd[1])
+    @test resilience(jd[1]) ≈ resilience(DiscreteJacobian(Φ)) atol = 0.03
+    @test resilience(jd[1]) ≈ resilience(ContinuousJacobian(J)) atol = 0.03
+    @test Jacobian(DiscreteJacobian(Φ, [1.0, 1.0, 1.0])).time === :discrete
+    @test_throws ArgumentError Jacobian(Φ; time = :bogus)
 
     # a noisy Lotka–Volterra community near equilibrium: local fits recover its Jacobian
     a = AlphaMatrix([-1.0 -0.3 0.0; -0.2 -1.0 -0.4; 0.0 -0.1 -1.0], [1.0, 0.9, 0.8])

@@ -128,37 +128,66 @@ Whether the interior equilibrium of `a` has every species at positive abundance.
 isfeasible(a::AlphaMatrix) = all(>(0), equilibrium(a))
 
 """
-    Jacobian(J, equilibrium = Float64[]; meta = MatrixMetadata())
+    Jacobian(J, equilibrium = Float64[]; meta = MatrixMetadata(), time = :continuous)
 
-The Jacobian (population-level community matrix) of a dynamical system at an equilibrium, with
-that equilibrium when known. All Jacobian-based metrics accept it; the median metrics then use
-pulses proportional to `equilibrium`.
+The Jacobian (population-level community matrix) of a dynamical system at an equilibrium (or
+fixed point), with that equilibrium when known. `time` records whether `J` is the Jacobian of
+a continuous-time flow (`:continuous`, the default) or a discrete-time map (`:discrete`, e.g.
+from `smap_jacobians(; continuous = false)`). All Jacobian-based metrics accept it and dispatch
+to ResilienceCore's `ContinuousJacobian` or `DiscreteJacobian` accordingly; the median metrics
+use pulses proportional to `equilibrium`.
 """
 struct Jacobian <: InteractionMatrix
     J::Matrix{Float64}
     equilibrium::Vector{Float64}
     meta::MatrixMetadata
-    function Jacobian(J::AbstractMatrix, equilibrium::AbstractVector = Float64[]; meta::MatrixMetadata = MatrixMetadata())
+    time::Symbol
+    function Jacobian(J::AbstractMatrix, equilibrium::AbstractVector = Float64[];
+                      meta::MatrixMetadata = MatrixMetadata(), time::Symbol = :continuous)
         n = checksquare(J, "J")
         isempty(equilibrium) || length(equilibrium) == n ||
             throw(ArgumentError("equilibrium has $(length(equilibrium)) entries for $n species"))
-        return new(Matrix{Float64}(J), Vector{Float64}(equilibrium), checkmeta(meta, n))
+        time in (:continuous, :discrete) ||
+            throw(ArgumentError("time must be :continuous or :discrete, got :$time"))
+        return new(Matrix{Float64}(J), Vector{Float64}(equilibrium), checkmeta(meta, n), time)
     end
 end
 matrix(j::Jacobian) = j.J
 
+ResilienceCore.timesemantics(j::Jacobian) = j.time === :discrete ? DiscreteTime() : ContinuousTime()
+_resilience_op(j::Jacobian) =
+    j.time === :discrete ? DiscreteJacobian(j.J, j.equilibrium) : ContinuousJacobian(j.J, j.equilibrium)
+
 """
     Jacobian(op::ContinuousJacobian; meta = MatrixMetadata())
+    Jacobian(op::DiscreteJacobian; meta = MatrixMetadata())
     ContinuousJacobian(j::Jacobian)
+    DiscreteJacobian(j::Jacobian)
+    linearise(j::Jacobian)
 
-Convert between this package's typed [`Jacobian`](@ref), which carries metadata, and
-ResilienceCore's `ContinuousJacobian`, on which the metrics are defined. A community that
+Convert between this package's typed [`Jacobian`](@ref), which carries metadata and time
+semantics (`:continuous` or `:discrete`), and ResilienceCore's `ContinuousJacobian` /
+`DiscreteJacobian`, on which the metrics are defined. `linearise(j)` returns the matching
+ResilienceCore operator (`ContinuousJacobian` for `:continuous`, `DiscreteJacobian` for
+`:discrete`); converting to the wrong time semantics raises `ArgumentError`. A community that
 implements ResilienceCore's interface (for example an assembled food web of
 FoodWebDynamics.jl) gives its Jacobian as `Jacobian(linearise(c))`.
 """
 Jacobian(op::EquilibriumJacobian{ContinuousTime}; meta::MatrixMetadata = MatrixMetadata()) =
-    Jacobian(op.J, op.equilibrium; meta = meta)
-ResilienceCore.EquilibriumJacobian{ContinuousTime}(j::Jacobian) = ContinuousJacobian(j.J, j.equilibrium)
+    Jacobian(op.J, op.equilibrium; meta = meta, time = :continuous)
+Jacobian(op::EquilibriumJacobian{DiscreteTime}; meta::MatrixMetadata = MatrixMetadata()) =
+    Jacobian(op.J, op.equilibrium; meta = meta, time = :discrete)
+function ResilienceCore.EquilibriumJacobian{ContinuousTime}(j::Jacobian)
+    j.time === :continuous ||
+        throw(ArgumentError("cannot convert a discrete-time Jacobian to ContinuousJacobian; use DiscreteJacobian(j) or linearise(j), or pass continuous = true to smap_jacobians"))
+    return ContinuousJacobian(j.J, j.equilibrium)
+end
+function ResilienceCore.EquilibriumJacobian{DiscreteTime}(j::Jacobian)
+    j.time === :discrete ||
+        throw(ArgumentError("cannot convert a continuous-time Jacobian to DiscreteJacobian; use ContinuousJacobian(j) or linearise(j)"))
+    return DiscreteJacobian(j.J, j.equilibrium)
+end
+ResilienceCore.linearise(j::Jacobian) = _resilience_op(j)
 
 """
     jacobian(a::AlphaMatrix; N = equilibrium(a))
@@ -199,6 +228,8 @@ The per-capita [`CommunityMatrix`](@ref) `diag(N*)⁻¹ J`; needs the equilibriu
 species present.
 """
 function per_capita(j::Jacobian)
+    j.time === :continuous ||
+        throw(ArgumentError("per_capita is defined for continuous-time Jacobians, not discrete-time maps"))
     isempty(j.equilibrium) && throw(ArgumentError("per_capita needs the equilibrium of the Jacobian"))
     all(>(0), j.equilibrium) || throw(ArgumentError("per_capita needs every species at positive abundance"))
     return CommunityMatrix(Diagonal(1 ./ j.equilibrium) * j.J, j.equilibrium; meta = derived(j.meta, "M = diag(N*)⁻¹ J"))
@@ -286,14 +317,15 @@ end
 matrix(p::ProbabilisticNetwork) = p.P
 Base.rand(rng::AbstractRNG, p::ProbabilisticNetwork) = rand(rng, size(p.P)...) .< p.P
 
-# ResilienceCore's metrics on the typed Jacobian, through its ContinuousJacobian
+# ResilienceCore's metrics on the typed Jacobian, dispatching to ContinuousJacobian or DiscreteJacobian
 for f in (:resilience, :isstable, :reactivity, :amplification_envelope, :propagator, :max_amplification,
           :pulse_covariance, :median_reactivity, :median_displacement, :median_max_amplification, :median_resilience,
           :sensitivity_matrix, :press_sensitivity, :total_sensitivity, :stochastic_invariability,
           :jacobian_profile)
-    @eval ResilienceCore.$f(j::Jacobian, args...; kwargs...) = ResilienceCore.$f(ContinuousJacobian(j), args...; kwargs...)
+    @eval ResilienceCore.$f(j::Jacobian, args...; kwargs...) = ResilienceCore.$f(_resilience_op(j), args...; kwargs...)
 end
 ResilienceCore.applicable_metrics(::Type{Jacobian}) = applicable_metrics(ContinuousJacobian)
+ResilienceCore.applicable_metrics(j::Jacobian) = applicable_metrics(_resilience_op(j))
 
 """
     subcommunity(a::AlphaMatrix, idx)
