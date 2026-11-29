@@ -39,14 +39,16 @@ using ResilienceCore: ResilienceCore, ContinuousTime, DiscreteTime, EquilibriumJ
                       median_reactivity, median_displacement, median_max_amplification, median_resilience,
                       sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability,
                       applicable_metrics, linearise, jacobian_profile, present_species, stability_profile
-import ResilienceCore: jacobian, SignPattern, quasi_sign_stability, press_sign_determinacy
+import ResilienceCore: jacobian, SignPattern, quasi_sign_stability, press_sign_determinacy,
+                       derivation_events, derivation_ledger
 
 # re-exported from ResilienceCore
 export ContinuousTime, DiscreteTime, ContinuousJacobian, DiscreteJacobian, timesemantics,
        resilience, isstable, reactivity, amplification_envelope, max_amplification,
        pulse_covariance, median_reactivity, median_displacement, median_max_amplification, median_resilience,
        sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability, applicable_metrics,
-       linearise, jacobian, jacobian_profile, stability_profile, SignPattern, quasi_sign_stability, press_sign_determinacy
+       linearise, jacobian, jacobian_profile, stability_profile, SignPattern, quasi_sign_stability, press_sign_determinacy,
+       derivation_events, derivation_ledger
 # this package
 export MatrixMetadata, InteractionMatrix, matrix, matrix_metadata, taxa, nspecies, AlphaMatrix, glv_rhs!, equilibrium,
        isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, ProbabilisticNetwork,

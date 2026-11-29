@@ -61,6 +61,13 @@
 
     p = ProbabilisticNetwork(fill(0.5, 3, 3))
     @test size(rand(rng, p)) == (3, 3)
+
+    # Phase B.2: unified ResilienceCore provenance ledger from MatrixMetadata
+    ledger = derivation_ledger(J; model_name = :five_species_jacobian)
+    @test ledger.model_name == :five_species_jacobian
+    @test length(ledger.events) == length(derivation_events(J)) >= 1
+    @test ledger.metadata[:nspecies] == nspecies(J)
+    @test occursin("five_species_jacobian", CommunityMatrices.ResilienceCore.ledger_markdown(ledger))
 end
 
 @testset "Lotka–Volterra assembly and forced trajectories" begin

@@ -57,6 +57,48 @@ The [`MatrixMetadata`](@ref) record of `x`.
 """
 matrix_metadata(x::InteractionMatrix) = x.meta
 
+function ResilienceCore.derivation_events(x::InteractionMatrix)
+    meta = matrix_metadata(x)
+    tname = nameof(typeof(x))
+    steps = meta.derivation == "unspecified" ? String[] :
+            [strip(s) for s in split(meta.derivation, ';') if !isempty(strip(s))]
+    evs = ResilienceCore.DerivationEvent[]
+    if isempty(steps)
+        push!(evs, ResilienceCore.DerivationEvent(:construct, tname;
+                                                  witness = Dict(:nspecies => nspecies(x),
+                                                                 :taxa => taxa(x)),
+                                                  verification = :unverified,
+                                                  note = "unspecified derivation"))
+    else
+        for (idx, step) in enumerate(steps)
+            kind = idx == 1 ? :construct : :derive
+            push!(evs, ResilienceCore.DerivationEvent(kind, tname;
+                                                      witness = Dict(:step => idx,
+                                                                     :nspecies => nspecies(x)),
+                                                      verification = :checked_runtime,
+                                                      note = step))
+        end
+    end
+    return evs
+end
+
+function ResilienceCore.derivation_ledger(x::InteractionMatrix;
+                                          model_name::Symbol = nameof(typeof(x)))
+    meta = matrix_metadata(x)
+    md = Dict{Symbol,Any}(
+        :matrix_type => String(nameof(typeof(x))),
+        :nspecies => nspecies(x),
+        :taxa => taxa(x),
+        :state_variables => meta.state_variables,
+        :units => meta.units,
+        :sign_convention => meta.sign_convention,
+        :uncertainty => meta.uncertainty,
+        :software => meta.software,
+        :licence => meta.licence,
+    )
+    return ResilienceCore.ModelLedger(model_name, derivation_events(x), md)
+end
+
 """
     taxa(x::InteractionMatrix)
 
