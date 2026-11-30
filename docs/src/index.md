@@ -14,10 +14,14 @@ of where it came from.
 - **Lotka–Volterra assembly:** equilibria and feasibility, subcommunities, invasion rates,
   steady states reached from a species pool, and trajectories under a forcing such as an
   antibiotic pulse.
-- **Structural stability:** the size of the feasibility domain and the angle of the growth
-  rates from its centre.
+- **Structural stability:** the size of the feasibility domain (Monte Carlo and
+  high-dimensional Genz separation-of-variables integration via [`feasibility_volume_genz`](@ref))
+  and the angle of the growth rates from its centre.
 - **Sign patterns:** quasi-sign-stability and qualitative press responses.
-- **Time series:** local Jacobians by the S-map, and temporal invariability.
+- **Time series, MARSS & EDM:** Multivariate Autoregressive State-Space models with missing
+  data ([`fit_marss`](@ref), [`marss_jacobian`](@ref)), Empirical Dynamic Modeling
+  ([`delay_embedding`](@ref), [`simplex_projection`](@ref), [`smap_nonlinearity`](@ref),
+  [`convergent_cross_mapping`](@ref)), local Jacobians by the S-map, and temporal invariability.
 - **Empirical data:** readers and bundled data for the Kinlock (2019) and Adler et al. (2018)
   plant interaction matrices and the Stein et al. (2013) gut-microbiota model.
 

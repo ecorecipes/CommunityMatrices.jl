@@ -6,6 +6,7 @@ patterns as well as to fitted models. The qualitative analyses are ResilienceCor
 
 ```@docs
 feasibility_domain
+feasibility_volume_genz
 structural_vector
 feasibility_angle
 SignPattern(::SignedDigraph)

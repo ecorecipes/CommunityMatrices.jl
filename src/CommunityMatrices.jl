@@ -28,7 +28,8 @@ module CommunityMatrices
 
 using CSV: CSV
 using DataFrames: DataFrame, groupby, rename!
-using LinearAlgebra: I, Diagonal, diag, diagind, dot, lu, mul!, norm
+using LinearAlgebra: I, Diagonal, Symmetric, UniformScaling, cholesky, diag, diagind, dot, eigen,
+                     eigvals, issuccess, lu, mul!, norm, pinv, qr, svd
 using Statistics: mean, std
 using OrdinaryDiffEqTsit5: Tsit5
 using Random: Random, AbstractRNG
@@ -53,14 +54,18 @@ export ContinuousTime, DiscreteTime, ContinuousJacobian, DiscreteJacobian, times
 export MatrixMetadata, InteractionMatrix, matrix, matrix_metadata, taxa, nspecies, AlphaMatrix, glv_rhs!, equilibrium,
        isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, unknown_links, signed_digraph,
        ProbabilisticNetwork, subcommunity, invasion_rates, steady_state, glv_trajectory
-export feasibility_domain, structural_vector, feasibility_angle, sign_diagram
+export feasibility_domain, feasibility_volume_genz, structural_vector, feasibility_angle, sign_diagram
 export smap_jacobians, invariability
+export MARSSSpec, MARSSFit, fit_marss, marss_jacobian
+export delay_embedding, simplex_projection, smap_nonlinearity, convergent_cross_mapping
 export GLVCommunity
 export read_kinlock, alpha_from_rii, read_adler, read_stein
 
 include("matrices.jl")
 include("structural.jl")
 include("timeseries.jl")
+include("marss.jl")
+include("edm.jl")
 include("readers.jl")
 include("community.jl")
 

@@ -4,9 +4,12 @@
 
 Interaction matrices of ecological communities, and what they say about stability: typed
 Lotka–Volterra, Jacobian, community, flux and sign matrices with provenance metadata;
-Lotka–Volterra assembly; structural stability; sign-pattern analyses; S-map Jacobians from time
-series; and readers, with the data, for published plant and gut-microbiota interaction
-matrices.
+Lotka–Volterra assembly; structural stability (Monte Carlo and high-dimensional Genz
+separation-of-variables feasibility volume `feasibility_volume_genz`); sign-pattern analyses;
+Multivariate Autoregressive State-Space (`MARSS`) models with missing observations; Empirical
+Dynamic Modeling (`delay_embedding`, `simplex_projection`, `smap_nonlinearity`,
+`convergent_cross_mapping`); local S-map Jacobians from time series; and readers, with the
+data, for published plant and gut-microbiota interaction matrices.
 
 The resilience metrics come from
 [ResilienceCore.jl](https://github.com/ecorecipes/ResilienceCore.jl) and are re-exported.
@@ -26,7 +29,10 @@ Tutorials (Quarto, in `vignettes/`):
 1. structural stability and sign patterns of empirical plant communities (Kinlock 2019; Adler
    et al. 2018);
 2. a gut microbiota under antibiotics (Stein et al. 2013): equilibria, invasion, the
-   clindamycin pulse, and what S-maps can and cannot recover from the data.
+   clindamycin pulse, and what S-maps can and cannot recover from the data;
+3. MARSS state-space inference with missing surveys (Holmes et al. 2012), EDM causality
+   detection (Sugihara et al. 2012), and high-dimensional Genz structural feasibility
+   (Saavedra et al. 2017; Song et al. 2018).
 
 `data/` holds the three datasets, each with a README giving its source, licence (CC0, or CC BY
 4.0 and MIT for Stein) and checksums.
