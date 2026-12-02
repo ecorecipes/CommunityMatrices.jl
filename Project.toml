@@ -30,6 +30,7 @@ Aqua = "0.8"
 CSV = "0.10, 1"
 CausalLoopDiagrams = "0.1"
 DataFrames = "1.8.3"
+JET = "0.11, 0.12, 0.13"
 JSON = "0.21, 1"
 LinearAlgebra = "1"
 OrdinaryDiffEqTsit5 = "2.1.5"
@@ -44,8 +45,9 @@ julia = "1.13"
 [extras]
 Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 CausalLoopDiagrams = "a1d5c0e2-9b47-4e3a-8f61-3c2d6b8e7f10"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Aqua", "CausalLoopDiagrams", "JSON", "Test"]
+test = ["Aqua", "CausalLoopDiagrams", "JET", "JSON", "Test"]

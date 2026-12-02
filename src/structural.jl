@@ -84,23 +84,55 @@ function _norminvcdf(p::Float64)
     p_high = 1.0 - p_low
     x = if p < p_low
         q = sqrt(-2.0 * log(p))
-        (((((-7.784894002430293e-3 * q - 0.3223964580411365) * q - 2.400758277161838) * q -
-          2.549732539343734) * q + 4.374664141464968) * q + 2.938163982698783) /
-        ((((7.784695709041462e-3 * q + 0.3224671290700398) * q + 2.445134137142996) * q +
-          3.754408661907416) * q + 1.0)
+        (
+            (
+                (
+                    ((-7.784894002430293e-3 * q - 0.3223964580411365) * q - 2.400758277161838) * q -
+                        2.549732539343734
+                ) * q + 4.374664141464968
+            ) * q + 2.938163982698783
+        ) /
+            (
+            (
+                ((7.784695709041462e-3 * q + 0.3224671290700398) * q + 2.445134137142996) * q +
+                    3.754408661907416
+            ) * q + 1.0
+        )
     elseif p <= p_high
         q = p - 0.5
         r = q * q
-        (((((-39.69683028665376 * r + 220.9460984245205) * r - 275.9285104469687) * r +
-          138.3577518672690) * r - 30.66479806614716) * r + 2.506628277459239) * q /
-        (((((-54.47609879822406 * r + 161.5858368580409) * r - 155.6989798598866) * r +
-          66.80131188771972) * r - 13.28068155288572) * r + 1.0)
+        (
+            (
+                (
+                    ((-39.69683028665376 * r + 220.9460984245205) * r - 275.9285104469687) * r +
+                        138.357751867269
+                ) * r - 30.66479806614716
+            ) * r + 2.506628277459239
+        ) * q /
+            (
+            (
+                (
+                    ((-54.47609879822406 * r + 161.5858368580409) * r - 155.6989798598866) * r +
+                        66.80131188771972
+                ) * r - 13.28068155288572
+            ) * r + 1.0
+        )
     else
         q = sqrt(-2.0 * log(1.0 - p))
-        -((((( -7.784894002430293e-3 * q - 0.3223964580411365) * q - 2.400758277161838) * q -
-           2.549732539343734) * q + 4.374664141464968) * q + 2.938163982698783) /
-        ((((7.784695709041462e-3 * q + 0.3224671290700398) * q + 2.445134137142996) * q +
-          3.754408661907416) * q + 1.0)
+        -(
+            (
+                (
+                    ((-7.784894002430293e-3 * q - 0.3223964580411365) * q - 2.400758277161838) * q -
+                        2.549732539343734
+                ) * q + 4.374664141464968
+            ) * q + 2.938163982698783
+        ) /
+            (
+            (
+                ((7.784695709041462e-3 * q + 0.3224671290700398) * q + 2.445134137142996) * q +
+                    3.754408661907416
+            ) * q + 1.0
+        )
     end
     # Two Halley iterations polish Acklam's ~1e-9 guess to full IEEE Float64 precision.
     inv_sqrt2pi = 0.39894228040143267794
@@ -148,7 +180,7 @@ function _feasibility_corr_matrix(A::AbstractMatrix{<:Real})
     R_tri = Matrix{Float64}(F.R)
     min_diag = minimum(abs, diag(R_tri))
     max_diag = maximum(abs, diag(R_tri))
-    (max_diag > 0.0 && min_diag > 1e-12 * max_diag) ||
+    (max_diag > 0.0 && min_diag > 1.0e-12 * max_diag) ||
         throw(ArgumentError("interaction matrix A is singular; feasibility volume is undefined"))
     # Σ = (An' An)⁻¹ = R⁻¹ R⁻ᵀ; normalize rows of R⁻¹ to unit norm so Corr = B Bᵀ
     Rinv = R_tri \ Matrix{Float64}(I, S, S)
@@ -194,8 +226,10 @@ Returns:
 - `log_Ω`: ``\\log \\Omega(A)``;
 - `n_samples`: total quasi-Monte Carlo evaluations performed.
 """
-function feasibility_volume_genz(rng::AbstractRNG, A::AbstractMatrix{<:Real};
-                                 n_samples::Integer = 10_000, n_shifts::Integer = 16)
+function feasibility_volume_genz(
+        rng::AbstractRNG, A::AbstractMatrix{<:Real};
+        n_samples::Integer = 10_000, n_shifts::Integer = 16
+    )
     S = checksquare(A, "A")
     nsamp = Int(n_samples)
     nsh = Int(n_shifts)
@@ -223,7 +257,7 @@ function feasibility_volume_genz(rng::AbstractRNG, A::AbstractMatrix{<:Real};
         # Small diagonal jitter if nearly collinear
         Corr_reg = copy(Corr)
         for i in 1:S
-            Corr_reg[i, i] += 1e-12
+            Corr_reg[i, i] += 1.0e-12
         end
         F_chol = cholesky(Symmetric(Corr_reg))
     end
@@ -252,7 +286,7 @@ function feasibility_volume_genz(rng::AbstractRNG, A::AbstractMatrix{<:Real};
                 # Tent-folded shifted Richtmyer coordinate in (0, 1)
                 u = mod(k * γ[i - 1] + Δ[i - 1], 1.0)
                 w = abs(2.0 * u - 1.0)
-                p_cond = clamp(d_prev + w * (1.0 - d_prev), 1e-15, 1.0 - 1e-15)
+                p_cond = clamp(d_prev + w * (1.0 - d_prev), 1.0e-15, 1.0 - 1.0e-15)
                 y[i - 1] = _norminvcdf(p_cond)
 
                 s = 0.0
@@ -272,8 +306,10 @@ function feasibility_volume_genz(rng::AbstractRNG, A::AbstractMatrix{<:Real};
     Ω = mean(shift_means)
     se = std(shift_means) / sqrt(nsh)
     ω = Ω > 0.0 ? Ω^(1.0 / S) : 0.0
-    return (Ω = Ω, ω = ω, Ω_scaled = ω, se = se, log_Ω = Ω > 0.0 ? log(Ω) : -Inf,
-            n_samples = total_evals)
+    return (
+        Ω = Ω, ω = ω, Ω_scaled = ω, se = se, log_Ω = Ω > 0.0 ? log(Ω) : -Inf,
+        n_samples = total_evals,
+    )
 end
 
 feasibility_volume_genz(A::AbstractMatrix{<:Real}; kwargs...) =

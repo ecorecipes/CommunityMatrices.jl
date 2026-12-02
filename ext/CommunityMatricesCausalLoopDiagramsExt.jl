@@ -1,12 +1,12 @@
 module CommunityMatricesCausalLoopDiagramsExt
 
 using CausalLoopDiagrams: AbstractCausalLoopDiagram, CausalLoopDiagram, Polarity,
-                          POSITIVE, NEGATIVE, NO_EFFECT, INDETERMINATE,
-                          add_factor!, add_link!, factor_names, polarity_matrix
+    POSITIVE, NEGATIVE, NO_EFFECT, INDETERMINATE,
+    add_factor!, add_link!, factor_names, polarity_matrix
 using CommunityMatrices: CommunityMatrices, InteractionMatrix, MatrixMetadata, SignedDigraph,
-                         SignPattern, nspecies, taxa, signed_digraph, unknown_links
+    SignPattern, nspecies, taxa, signed_digraph, unknown_links
 
-function CommunityMatrices.sign_diagram(sd::SignedDigraph; atol::Real = 1e-12)
+function CommunityMatrices.sign_diagram(sd::SignedDigraph; atol::Real = 1.0e-12)
     factors = Symbol.(taxa(sd))
     cld = CausalLoopDiagram()
     for f in factors
@@ -26,7 +26,7 @@ function CommunityMatrices.sign_diagram(sd::SignedDigraph; atol::Real = 1e-12)
     return cld
 end
 
-function CommunityMatrices.sign_diagram(x::InteractionMatrix; atol::Real = 1e-12)
+function CommunityMatrices.sign_diagram(x::InteractionMatrix; atol::Real = 1.0e-12)
     return CommunityMatrices.sign_diagram(signed_digraph(x; atol = atol))
 end
 
@@ -34,8 +34,10 @@ function CommunityMatrices.sign_diagram(sp::SignPattern)
     return CommunityMatrices.sign_diagram(SignedDigraph(sp))
 end
 
-function CommunityMatrices.SignedDigraph(cld::AbstractCausalLoopDiagram;
-                                         meta::Union{Nothing,MatrixMetadata} = nothing)
+function CommunityMatrices.SignedDigraph(
+        cld::AbstractCausalLoopDiagram;
+        meta::Union{Nothing, MatrixMetadata} = nothing
+    )
     P = polarity_matrix(cld)
     n = size(P, 1)
     S = zeros(Int8, n, n)
@@ -51,8 +53,10 @@ function CommunityMatrices.SignedDigraph(cld::AbstractCausalLoopDiagram;
         end
     end
     m = if meta === nothing
-        MatrixMetadata(; taxa = string.(factor_names(cld)),
-                         derivation = "from CausalLoopDiagrams.CausalLoopDiagram")
+        MatrixMetadata(;
+            taxa = string.(factor_names(cld)),
+            derivation = "from CausalLoopDiagrams.CausalLoopDiagram"
+        )
     else
         meta
     end

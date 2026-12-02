@@ -29,9 +29,11 @@ end
 
 # metadata with `derivation` extended by a note on the conversion just applied
 derived(m::MatrixMetadata, note::AbstractString) =
-    MatrixMetadata(m.taxa, m.state_variables, m.units, m.sign_convention, m.spatial_bounds, m.temporal_bounds,
-                   m.derivation == "unspecified" ? note : string(m.derivation, "; ", note), m.uncertainty,
-                   m.software, m.licence)
+    MatrixMetadata(
+    m.taxa, m.state_variables, m.units, m.sign_convention, m.spatial_bounds, m.temporal_bounds,
+    m.derivation == "unspecified" ? note : string(m.derivation, "; ", note), m.uncertainty,
+    m.software, m.licence
+)
 
 """
     InteractionMatrix
@@ -61,31 +63,45 @@ function ResilienceCore.derivation_events(x::InteractionMatrix)
     meta = matrix_metadata(x)
     tname = nameof(typeof(x))
     steps = meta.derivation == "unspecified" ? String[] :
-            [strip(s) for s in split(meta.derivation, ';') if !isempty(strip(s))]
+        [strip(s) for s in split(meta.derivation, ';') if !isempty(strip(s))]
     evs = ResilienceCore.DerivationEvent[]
     if isempty(steps)
-        push!(evs, ResilienceCore.DerivationEvent(:construct, tname;
-                                                  witness = Dict(:nspecies => nspecies(x),
-                                                                 :taxa => taxa(x)),
-                                                  verification = :unverified,
-                                                  note = "unspecified derivation"))
+        push!(
+            evs, ResilienceCore.DerivationEvent(
+                :construct, tname;
+                witness = Dict(
+                    :nspecies => nspecies(x),
+                    :taxa => taxa(x)
+                ),
+                verification = :unverified,
+                note = "unspecified derivation"
+            )
+        )
     else
         for (idx, step) in enumerate(steps)
             kind = idx == 1 ? :construct : :derive
-            push!(evs, ResilienceCore.DerivationEvent(kind, tname;
-                                                      witness = Dict(:step => idx,
-                                                                     :nspecies => nspecies(x)),
-                                                      verification = :checked_runtime,
-                                                      note = step))
+            push!(
+                evs, ResilienceCore.DerivationEvent(
+                    kind, tname;
+                    witness = Dict(
+                        :step => idx,
+                        :nspecies => nspecies(x)
+                    ),
+                    verification = :checked_runtime,
+                    note = step
+                )
+            )
         end
     end
     return evs
 end
 
-function ResilienceCore.derivation_ledger(x::InteractionMatrix;
-                                          model_name::Symbol = nameof(typeof(x)))
+function ResilienceCore.derivation_ledger(
+        x::InteractionMatrix;
+        model_name::Symbol = nameof(typeof(x))
+    )
     meta = matrix_metadata(x)
-    md = Dict{Symbol,Any}(
+    md = Dict{Symbol, Any}(
         :matrix_type => String(nameof(typeof(x))),
         :nspecies => nspecies(x),
         :taxa => taxa(x),
@@ -184,8 +200,10 @@ struct Jacobian <: InteractionMatrix
     equilibrium::Vector{Float64}
     meta::MatrixMetadata
     time::Symbol
-    function Jacobian(J::AbstractMatrix, equilibrium::AbstractVector = Float64[];
-                      meta::MatrixMetadata = MatrixMetadata(), time::Symbol = :continuous)
+    function Jacobian(
+            J::AbstractMatrix, equilibrium::AbstractVector = Float64[];
+            meta::MatrixMetadata = MatrixMetadata(), time::Symbol = :continuous
+        )
         n = checksquare(J, "J")
         isempty(equilibrium) || length(equilibrium) == n ||
             throw(ArgumentError("equilibrium has $(length(equilibrium)) entries for $n species"))
@@ -336,9 +354,11 @@ struct SignedDigraph <: InteractionMatrix
     S::Matrix{Int8}
     unknown::BitMatrix
     meta::MatrixMetadata
-    function SignedDigraph(S::AbstractMatrix;
-                           unknown::AbstractMatrix{Bool} = falses(size(S)),
-                           meta::MatrixMetadata = MatrixMetadata())
+    function SignedDigraph(
+            S::AbstractMatrix;
+            unknown::AbstractMatrix{Bool} = falses(size(S)),
+            meta::MatrixMetadata = MatrixMetadata()
+        )
         n = checksquare(S, "S")
         all(in((-1, 0, 1)), S) || throw(ArgumentError("a sign pattern has entries −1, 0 or +1"))
         size(unknown) == size(S) ||
@@ -377,11 +397,13 @@ end
 SignedDigraph(s::SignedDigraph; meta::MatrixMetadata = s.meta) =
     SignedDigraph(s.S; unknown = s.unknown, meta = meta)
 
-SignedDigraph(x::Union{Jacobian,CommunityMatrix,AlphaMatrix}; atol::Real = 0.0) =
-    SignedDigraph(_signs_with_atol(matrix(x), atol);
-                  meta = derived(x.meta, "signs of $(nameof(typeof(x)))"))
+SignedDigraph(x::Union{Jacobian, CommunityMatrix, AlphaMatrix}; atol::Real = 0.0) =
+    SignedDigraph(
+    _signs_with_atol(matrix(x), atol);
+    meta = derived(x.meta, "signs of $(nameof(typeof(x)))")
+)
 
-function SignedDigraph(f::FluxMatrix; atol::Real = 1e-12)
+function SignedDigraph(f::FluxMatrix; atol::Real = 1.0e-12)
     atol >= 0 || throw(ArgumentError("atol must be nonnegative, got $atol"))
     n = nspecies(f)
     S = zeros(Int8, n, n)
@@ -400,10 +422,12 @@ function SignedDigraph(f::FluxMatrix; atol::Real = 1e-12)
     return SignedDigraph(S; unknown = unk, meta = derived(f.meta, "trophic signs of FluxMatrix"))
 end
 
-function SignedDigraph(sp::SignPattern; meta::Union{Nothing,MatrixMetadata} = nothing)
+function SignedDigraph(sp::SignPattern; meta::Union{Nothing, MatrixMetadata} = nothing)
     m = if meta === nothing
-        MatrixMetadata(; taxa = sp.labels === nothing ? String[] : copy(sp.labels),
-                         derivation = "from ResilienceCore.SignPattern")
+        MatrixMetadata(;
+            taxa = sp.labels === nothing ? String[] : copy(sp.labels),
+            derivation = "from ResilienceCore.SignPattern"
+        )
     else
         meta
     end
@@ -428,12 +452,14 @@ end
 matrix(p::ProbabilisticNetwork) = p.P
 Base.rand(rng::AbstractRNG, p::ProbabilisticNetwork) = rand(rng, size(p.P)...) .< p.P
 
-function SignedDigraph(p::ProbabilisticNetwork; atol::Real = 1e-12)
+function SignedDigraph(p::ProbabilisticNetwork; atol::Real = 1.0e-12)
     atol >= 0 || throw(ArgumentError("atol must be nonnegative, got $atol"))
     n = nspecies(p)
     unk = BitMatrix(p.P .> atol)
-    return SignedDigraph(zeros(Int8, n, n); unknown = unk,
-                         meta = derived(p.meta, "unsigned link support of ProbabilisticNetwork"))
+    return SignedDigraph(
+        zeros(Int8, n, n); unknown = unk,
+        meta = derived(p.meta, "unsigned link support of ProbabilisticNetwork")
+    )
 end
 
 """
@@ -452,17 +478,19 @@ magnitude at most `atol` as zero and recording the conversion in [`MatrixMetadat
   [`unknown_links`](@ref).
 - For [`SignedDigraph`](@ref), `x` is returned unchanged.
 """
-signed_digraph(s::SignedDigraph; atol::Real = 1e-12) = s
-signed_digraph(x::Union{Jacobian,CommunityMatrix,AlphaMatrix}; atol::Real = 1e-12) =
+signed_digraph(s::SignedDigraph; atol::Real = 1.0e-12) = s
+signed_digraph(x::Union{Jacobian, CommunityMatrix, AlphaMatrix}; atol::Real = 1.0e-12) =
     SignedDigraph(x; atol = atol)
-signed_digraph(f::FluxMatrix; atol::Real = 1e-12) = SignedDigraph(f; atol = atol)
-signed_digraph(p::ProbabilisticNetwork; atol::Real = 1e-12) = SignedDigraph(p; atol = atol)
+signed_digraph(f::FluxMatrix; atol::Real = 1.0e-12) = SignedDigraph(f; atol = atol)
+signed_digraph(p::ProbabilisticNetwork; atol::Real = 1.0e-12) = SignedDigraph(p; atol = atol)
 
 # ResilienceCore's metrics on the typed Jacobian, dispatching to ContinuousJacobian or DiscreteJacobian
-for f in (:resilience, :isstable, :reactivity, :amplification_envelope, :propagator, :max_amplification,
-          :pulse_covariance, :median_reactivity, :median_displacement, :median_max_amplification, :median_resilience,
-          :sensitivity_matrix, :press_sensitivity, :total_sensitivity, :stochastic_invariability,
-          :jacobian_profile)
+for f in (
+        :resilience, :isstable, :reactivity, :amplification_envelope, :propagator, :max_amplification,
+        :pulse_covariance, :median_reactivity, :median_displacement, :median_max_amplification, :median_resilience,
+        :sensitivity_matrix, :press_sensitivity, :total_sensitivity, :stochastic_invariability,
+        :jacobian_profile,
+    )
     @eval ResilienceCore.$f(j::Jacobian, args...; kwargs...) = ResilienceCore.$f(_resilience_op(j), args...; kwargs...)
 end
 ResilienceCore.applicable_metrics(::Type{Jacobian}) = applicable_metrics(ContinuousJacobian)
@@ -476,8 +504,10 @@ The Lotka–Volterra system of the species `idx` of `a` alone.
 function subcommunity(a::AlphaMatrix, idx)
     t = isempty(a.meta.taxa) ? String[] : a.meta.taxa[idx]
     m = a.meta
-    meta = MatrixMetadata(t, m.state_variables, m.units, m.sign_convention, m.spatial_bounds, m.temporal_bounds,
-                          m.derivation, m.uncertainty, m.software, m.licence)
+    meta = MatrixMetadata(
+        t, m.state_variables, m.units, m.sign_convention, m.spatial_bounds, m.temporal_bounds,
+        m.derivation, m.uncertainty, m.software, m.licence
+    )
     return AlphaMatrix(a.A[idx, idx], a.r[idx]; meta = meta)
 end
 
@@ -501,13 +531,21 @@ rate), reintroduce them at density `reseed` and repeat (up to `rounds` times). R
 survivors' indices, whether their Jacobian is stable, and whether every absent species of the
 pool has a negative invasion rate.
 """
-function steady_state(a::AlphaMatrix, N0::AbstractVector; pool = findall(>(0), N0), tmax::Real = 1e4,
-                      threshold::Real = 1e-8, reseed::Real = 1e-6, rounds::Integer = 20)
+function steady_state(
+        a::AlphaMatrix, N0::AbstractVector; pool = findall(>(0), N0), tmax::Real = 1.0e4,
+        threshold::Real = 1.0e-8, reseed::Real = 1.0e-6, rounds::Integer = 20
+    )
+    rounds >= 1 || throw(ArgumentError("rounds must be at least 1, got $rounds"))
     x0 = collect(Float64, N0)
-    local N, surv, stable, uninvadable
+    N = zeros(nspecies(a))
+    surv = Int[]
+    stable = false
+    uninvadable = false
     for _ in 1:rounds
-        sol = SciMLBase.solve(ODEProblem(glv_rhs!, x0, (0.0, Float64(tmax)), a), Tsit5(); abstol = 1e-12,
-                              reltol = 1e-10, save_everystep = false)
+        sol = SciMLBase.solve(
+            ODEProblem(glv_rhs!, x0, (0.0, Float64(tmax)), a), Tsit5(); abstol = 1.0e-12,
+            reltol = 1.0e-10, save_everystep = false
+        )
         x = sol.u[end]
         surv = findall(>(threshold), x)
         N = zeros(nspecies(a))
@@ -535,8 +573,10 @@ with a perturbation that adds `susceptibility[i] × forcing(t)` to species i's p
 growth rate (the antibiotic model of Stein et al. 2013); give the forcing's switching times
 as `tstops`. Returns a matrix with one row per time.
 """
-function glv_trajectory(a::AlphaMatrix, N0::AbstractVector, times::AbstractVector; forcing = nothing,
-                        susceptibility = nothing, tstops = Float64[])
+function glv_trajectory(
+        a::AlphaMatrix, N0::AbstractVector, times::AbstractVector; forcing = nothing,
+        susceptibility = nothing, tstops = Float64[]
+    )
     f! = if forcing === nothing
         glv_rhs!
     else
@@ -544,6 +584,6 @@ function glv_trajectory(a::AlphaMatrix, N0::AbstractVector, times::AbstractVecto
         (du, N, p, t) -> (glv_rhs!(du, N, p, t); du .+= N .* ε .* forcing(t); du)
     end
     prob = ODEProblem(f!, collect(Float64, N0), (Float64(first(times)), Float64(last(times))), a)
-    sol = SciMLBase.solve(prob, Tsit5(); abstol = 1e-12, reltol = 1e-10, saveat = times, tstops = tstops)
+    sol = SciMLBase.solve(prob, Tsit5(); abstol = 1.0e-12, reltol = 1.0e-10, saveat = times, tstops = tstops)
     return permutedims(reduce(hcat, sol.u))
 end

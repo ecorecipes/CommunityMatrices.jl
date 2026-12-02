@@ -8,7 +8,7 @@
     fd = feasibility_domain(rng, a; samples = 200_000)
     @test isapprox(fd.Ω, 1 / 16; atol = 4fd.se)
     @test isapprox(fd.Ω_scaled, 0.5; atol = 0.01)
-    @test feasibility_angle(a) ≈ 0 atol = 1e-6
+    @test feasibility_angle(a) ≈ 0 atol = 1.0e-6
     @test taxa(a) == ["a", "b", "c", "d"]
     @test_throws ArgumentError AlphaMatrix(ones(2, 3), ones(2))
     @test_throws ArgumentError AlphaMatrix(ones(2, 2), ones(2); meta = MatrixMetadata(taxa = ["x"]))
@@ -22,13 +22,13 @@
     f1, f2, Jfd = zeros(5), zeros(5), zeros(5, 5)
     for l in 1:5
         Np, Nm = copy(N), copy(N)
-        Np[l] += 1e-6
-        Nm[l] -= 1e-6
+        Np[l] += 1.0e-6
+        Nm[l] -= 1.0e-6
         glv_rhs!(f1, Np, b, 0.0)
         glv_rhs!(f2, Nm, b, 0.0)
-        Jfd[:, l] = (f1 - f2) / 2e-6
+        Jfd[:, l] = (f1 - f2) / 2.0e-6
     end
-    @test matrix(J) ≈ Jfd atol = 1e-7
+    @test matrix(J) ≈ Jfd atol = 1.0e-7
     @test matrix(per_capita(J)) ≈ A
     @test occursin("Lotka", matrix_metadata(J).derivation)
     @test resilience(J) > 0
@@ -38,9 +38,9 @@
     r, s, at, e, m = 1.0, 0.5, 2.0, 0.6, 0.3
     R = m / (e * at)
     C = (r - s * R) / at
-    F = [0.0 0.0; at*R*C 0.0]
+    F = [0.0 0.0; at * R * C 0.0]
     Jf = jacobian(FluxMatrix(F, [R, C]); efficiency = e, self_regulation = [s * R, 0.0])
-    @test matrix(Jf) ≈ [-s*R -at*R; e*at*C 0.0]
+    @test matrix(Jf) ≈ [-s * R -at * R; e * at * C 0.0]
 
     # a self-regulated prey and its predator: sign-stable, press responses fully determined
     sd = SignedDigraph([-1 -1; 1 0])
@@ -84,15 +84,17 @@
     @test q_sd == q_sp
 
     # signed_digraph on Jacobian, CommunityMatrix, AlphaMatrix, FluxMatrix, ProbabilisticNetwork
-    Jtiny = Jacobian([-1.0 1e-14; -1e-14 -2.0], [1.0, 1.0];
-                     meta = MatrixMetadata(taxa = ["X", "Y"], derivation = "analytic"))
-    sd_j = signed_digraph(Jtiny; atol = 1e-12)
+    Jtiny = Jacobian(
+        [-1.0 1.0e-14; -1.0e-14 -2.0], [1.0, 1.0];
+        meta = MatrixMetadata(taxa = ["X", "Y"], derivation = "analytic")
+    )
+    sd_j = signed_digraph(Jtiny; atol = 1.0e-12)
     @test sd_j.S == Int8[-1 0; 0 -1]
     @test unknown_links(sd_j) == falses(2, 2)
     @test taxa(sd_j) == ["X", "Y"]
     @test occursin("analytic", matrix_metadata(sd_j).derivation)
     @test occursin("Jacobian", matrix_metadata(sd_j).derivation)
-    @test signed_digraph(per_capita(Jtiny); atol = 1e-12).S == Int8[-1 0; 0 -1]
+    @test signed_digraph(per_capita(Jtiny); atol = 1.0e-12).S == Int8[-1 0; 0 -1]
     @test signed_digraph(sd_j) === sd_j
 
     # FluxMatrix with one-way predation and reciprocal predation (intraguild -> unknown)
@@ -139,12 +141,15 @@ end
     @test invasion_rates(a, ss.N)[2] ≈ 0.8 - 2.0
     # species 3 can invade but is not in the pool unless named
     @test steady_state(a, [0.5, 0.5, 0.0]; pool = 1:3).survivors == [1, 3]
+    @test_throws ArgumentError steady_state(a, [0.5, 0.5, 0.0]; rounds = 0)
     @test matrix(subcommunity(a, [1, 3])) == [-1.0 0.0; 0.0 -1.0]
 
     # a pulse that halves growth for one time unit, then recovery to N* = 1
     b = AlphaMatrix([-1.0;;], [1.0])
-    X = glv_trajectory(b, [1.0], [0.0, 1.0, 20.0]; forcing = t -> t < 1 ? 1.0 : 0.0, susceptibility = [-0.5],
-                       tstops = [1.0])
-    @test X[2, 1] ≈ 0.5 / (1 - 0.5exp(-0.5)) rtol = 1e-6   # logistic with r = 0.5, K = 0.5 from N = 1
-    @test X[3, 1] ≈ 1.0 atol = 1e-6
+    X = glv_trajectory(
+        b, [1.0], [0.0, 1.0, 20.0]; forcing = t -> t < 1 ? 1.0 : 0.0, susceptibility = [-0.5],
+        tstops = [1.0]
+    )
+    @test X[2, 1] ≈ 0.5 / (1 - 0.5exp(-0.5)) rtol = 1.0e-6   # logistic with r = 0.5, K = 0.5 from N = 1
+    @test X[3, 1] ≈ 1.0 atol = 1.0e-6
 end

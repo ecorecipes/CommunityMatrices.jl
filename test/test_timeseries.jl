@@ -43,7 +43,7 @@
     rows = Vector{Float64}[]
     for k in 1:steps
         glv_rhs!(du, x, a, 0.0)
-        x .= max.(x .+ du .* dt .+ 0.02 .* x .* sqrt(dt) .* randn(rng, 3), 1e-6)
+        x .= max.(x .+ du .* dt .+ 0.02 .* x .* sqrt(dt) .* randn(rng, 3), 1.0e-6)
         k % every == 0 && push!(rows, copy(x))
     end
     Y = reduce(vcat, permutedims.(rows))

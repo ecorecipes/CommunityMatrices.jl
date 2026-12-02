@@ -29,31 +29,31 @@ module CommunityMatrices
 using CSV: CSV
 using DataFrames: DataFrame, groupby, rename!
 using LinearAlgebra: I, Diagonal, Symmetric, UniformScaling, cholesky, diag, diagind, dot, eigen,
-                     eigvals, issuccess, lu, mul!, norm, pinv, qr, svd
+    eigvals, issuccess, lu, mul!, norm, pinv, qr, svd
 using Statistics: mean, std
 using OrdinaryDiffEqTsit5: Tsit5
 using Random: Random, AbstractRNG
 using SciMLBase: SciMLBase, ODEProblem, DiscreteCallback
 using ResilienceCore: ResilienceCore, ContinuousTime, DiscreteTime, EquilibriumJacobian,
-                      ContinuousJacobian, DiscreteJacobian, timesemantics, resilience, isstable,
-                      reactivity, amplification_envelope, propagator, max_amplification, pulse_covariance,
-                      median_reactivity, median_displacement, median_max_amplification, median_resilience,
-                      sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability,
-                      applicable_metrics, linearise, jacobian_profile, present_species, stability_profile
+    ContinuousJacobian, DiscreteJacobian, timesemantics, resilience, isstable,
+    reactivity, amplification_envelope, propagator, max_amplification, pulse_covariance,
+    median_reactivity, median_displacement, median_max_amplification, median_resilience,
+    sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability,
+    applicable_metrics, linearise, jacobian_profile, present_species, stability_profile
 import ResilienceCore: jacobian, SignPattern, quasi_sign_stability, press_sign_determinacy,
-                       derivation_events, derivation_ledger
+    derivation_events, derivation_ledger
 
 # re-exported from ResilienceCore
 export ContinuousTime, DiscreteTime, ContinuousJacobian, DiscreteJacobian, timesemantics,
-       resilience, isstable, reactivity, amplification_envelope, max_amplification,
-       pulse_covariance, median_reactivity, median_displacement, median_max_amplification, median_resilience,
-       sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability, applicable_metrics,
-       linearise, jacobian, jacobian_profile, stability_profile, SignPattern, quasi_sign_stability, press_sign_determinacy,
-       derivation_events, derivation_ledger
+    resilience, isstable, reactivity, amplification_envelope, max_amplification,
+    pulse_covariance, median_reactivity, median_displacement, median_max_amplification, median_resilience,
+    sensitivity_matrix, press_sensitivity, total_sensitivity, stochastic_invariability, applicable_metrics,
+    linearise, jacobian, jacobian_profile, stability_profile, SignPattern, quasi_sign_stability, press_sign_determinacy,
+    derivation_events, derivation_ledger
 # this package
 export MatrixMetadata, InteractionMatrix, matrix, matrix_metadata, taxa, nspecies, AlphaMatrix, glv_rhs!, equilibrium,
-       isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, unknown_links, signed_digraph,
-       ProbabilisticNetwork, subcommunity, invasion_rates, steady_state, glv_trajectory
+    isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, unknown_links, signed_digraph,
+    ProbabilisticNetwork, subcommunity, invasion_rates, steady_state, glv_trajectory
 export feasibility_domain, feasibility_volume_genz, structural_vector, feasibility_angle, sign_diagram
 export smap_jacobians, invariability
 export MARSSSpec, MARSSFit, fit_marss, marss_jacobian

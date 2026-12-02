@@ -20,9 +20,11 @@ ResilienceCore metrics use discrete-time semantics (e.g. `resilience = -log(ρ(�
 `Jacobian`s, one per element of `times`, each with the state `x(t*)` as its equilibrium field
 (a reference state, not an equilibrium).
 """
-function smap_jacobians(X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0, dt::Real = 1.0,
-                        times = 1:(size(X, 1) - 1), continuous::Bool = true,
-                        meta::MatrixMetadata = MatrixMetadata())
+function smap_jacobians(
+        X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0, dt::Real = 1.0,
+        times = 1:(size(X, 1) - 1), continuous::Bool = true,
+        meta::MatrixMetadata = MatrixMetadata()
+    )
     T, S = size(X)
     T > S + 2 || throw(ArgumentError("need more time points ($T) than species + 2 ($(S + 2))"))
     lib = 1:(T - 1)
@@ -30,8 +32,10 @@ function smap_jacobians(X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0,
     Yl = Matrix{Float64}(X[lib .+ 1, :])
     D = hcat(ones(length(lib)), Xl)
     P = Diagonal([0.0; fill(Float64(ridge), S)])
-    note = string("S-map, theta = ", theta, ", ridge = ", ridge, ", ", T, " time points",
-                  continuous ? ", continuous-time by matrix logarithm" : ", one-step map")
+    note = string(
+        "S-map, theta = ", theta, ", ridge = ", ridge, ", ", T, " time points",
+        continuous ? ", continuous-time by matrix logarithm" : ", one-step map"
+    )
     out = Jacobian[]
     for t in times
         x = X[t, :]
@@ -42,8 +46,12 @@ function smap_jacobians(X::AbstractMatrix; theta::Real = 2.0, ridge::Real = 0.0,
         β = (D' * Wd + P) \ (Wd' * Yl)
         Φ = Matrix(β[2:end, :]')
         J = continuous ? real.(log(complex.(Φ))) ./ dt : Φ
-        push!(out, Jacobian(J, x; meta = derived(meta, note),
-                            time = continuous ? :continuous : :discrete))
+        push!(
+            out, Jacobian(
+                J, x; meta = derived(meta, note),
+                time = continuous ? :continuous : :discrete
+            )
+        )
     end
     return out
 end

@@ -26,8 +26,10 @@ struct GLVCommunity
     steady::NamedTuple
 end
 
-function GLVCommunity(a::AlphaMatrix, mortality::AbstractVector; N0::AbstractVector = fill(1e-3, nspecies(a)),
-                      steady::NamedTuple = (;))
+function GLVCommunity(
+        a::AlphaMatrix, mortality::AbstractVector; N0::AbstractVector = fill(1.0e-3, nspecies(a)),
+        steady::NamedTuple = (;)
+    )
     n = nspecies(a)
     length(mortality) == n || throw(ArgumentError("mortality has $(length(mortality)) entries for $n species"))
     all(≥(0), mortality) || throw(ArgumentError("mortality must be non-negative"))

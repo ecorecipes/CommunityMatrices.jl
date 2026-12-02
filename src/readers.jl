@@ -13,9 +13,9 @@ missing entries are returned. Returns a vector of `(study, species, rii, habitat
 """
 function read_kinlock(path::AbstractString; control::Symbol = :monoculture, complete::Bool = true)
     col = control === :monoculture ? "NetworkMonoCtrl" : control === :alone ? "NetworkTrueCtrl" :
-          throw(ArgumentError("control must be :monoculture or :alone, got $control"))
+        throw(ArgumentError("control must be :monoculture or :alone, got $control"))
     df = CSV.read(path, DataFrame; stringtype = String)
-    out = NamedTuple{(:study, :species, :rii, :habitat),Tuple{String,Vector{String},Matrix{Float64},String}}[]
+    out = NamedTuple{(:study, :species, :rii, :habitat), Tuple{String, Vector{String}, Matrix{Float64}, String}}[]
     for r in eachrow(df)
         s = r[col]
         (s === missing || s == "NA") && continue
@@ -41,10 +41,12 @@ rates are unknown and set to 1, which affects equilibria but not the feasibility
 function alpha_from_rii(net; scale::Real = 1.0)
     A = scale .* net.rii
     A[diagind(A)] .= -1.0
-    meta = MatrixMetadata(; taxa = net.species, state_variables = "plant performance (study-specific)",
-                          units = "relative to self-regulation", spatial_bounds = net.habitat,
-                          derivation = "Kinlock 2019 RII as per-capita effects × $scale, diagonal −1; r unknown, set to 1",
-                          licence = "CC0-1.0")
+    meta = MatrixMetadata(;
+        taxa = net.species, state_variables = "plant performance (study-specific)",
+        units = "relative to self-regulation", spatial_bounds = net.habitat,
+        derivation = "Kinlock 2019 RII as per-capita effects × $scale, diagonal −1; r unknown, set to 1",
+        licence = "CC0-1.0"
+    )
     return AlphaMatrix(A, ones(length(net.species)); meta = meta)
 end
 
@@ -62,10 +64,14 @@ diagonal is −1. Growth rates are not in the database (set to 1). Returns a vec
 """
 function read_adler(path::AbstractString; normalise::Bool = true)
     df = CSV.read(path, DataFrame; stringtype = String)
-    rename!(df, Dict("Paper Key #" => "key", "First Author" => "author", "Response variable" => "response",
-                     "competition coefficient" => "coef", "Negative coefs mean competition" => "negcomp"))
+    rename!(
+        df, Dict(
+            "Paper Key #" => "key", "First Author" => "author", "Response variable" => "response",
+            "competition coefficient" => "coef", "Negative coefs mean competition" => "negcomp"
+        )
+    )
     df.treatment = coalesce.(df.treatment, "")
-    out = NamedTuple{(:study, :response, :treatment, :alpha),Tuple{String,String,String,AlphaMatrix}}[]
+    out = NamedTuple{(:study, :response, :treatment, :alpha), Tuple{String, String, String, AlphaMatrix}}[]
     for g in groupby(df, [:key, :author, :Year, :response, :treatment])
         nc = unique(skipmissing(g.negcomp))
         length(nc) == 1 && nc[1] in ("Yes", "No") || continue
@@ -86,13 +92,21 @@ function read_adler(path::AbstractString; normalise::Bool = true)
             any(iszero, d) && continue
             A = A ./ d
         end
-        note = string("Adler et al. 2018 coefficients, sign to gLV convention", normalise ? ", rows / |αᵢᵢ|" : "",
-                      "; r unknown, set to 1")
-        meta = MatrixMetadata(; taxa = sp, state_variables = string(g.response[1]), derivation = note,
-                              licence = "CC0-1.0")
+        note = string(
+            "Adler et al. 2018 coefficients, sign to gLV convention", normalise ? ", rows / |αᵢᵢ|" : "",
+            "; r unknown, set to 1"
+        )
+        meta = MatrixMetadata(;
+            taxa = sp, state_variables = string(g.response[1]), derivation = note,
+            licence = "CC0-1.0"
+        )
         study = string(g.author[1], " ", g.Year[1])
-        push!(out, (study = study, response = string(g.response[1]), treatment = string(g.treatment[1]),
-                    alpha = AlphaMatrix(A, ones(n); meta = meta)))
+        push!(
+            out, (
+                study = study, response = string(g.response[1]), treatment = string(g.treatment[1]),
+                alpha = AlphaMatrix(A, ones(n); meta = meta),
+            )
+        )
     end
     return out
 end
@@ -113,19 +127,23 @@ function read_stein(dir::AbstractString)
     fit = CSV.read(joinpath(dir, "derived", "stein2013_glv.csv"), DataFrame; stringtype = String)
     genera = fit.genus
     A = Matrix{Float64}(fit[:, genera])
-    meta = MatrixMetadata(; taxa = genera, state_variables = "16S rRNA gene copies (10¹¹ per cm³ of caecal content)",
-                          units = "per day", spatial_bounds = "gnotobiotic mice",
-                          derivation = "Stein et al. 2013, Dataset S1 sheet MmuE (published regularised fit)",
-                          licence = "CC BY 4.0 (article)")
+    meta = MatrixMetadata(;
+        taxa = genera, state_variables = "16S rRNA gene copies (10¹¹ per cm³ of caecal content)",
+        units = "per day", spatial_bounds = "gnotobiotic mice",
+        derivation = "Stein et al. 2013, Dataset S1 sheet MmuE (published regularised fit)",
+        licence = "CC BY 4.0 (article)"
+    )
     alpha = AlphaMatrix(A, fit.growth; meta = meta)
     raw = CSV.read(joinpath(dir, "clv_data_stein", "raw_data.csv"), DataFrame; header = false, stringtype = String)
     lab = String.(raw[:, 1])
     row(name) = Vector(raw[findfirst(==(name), lab), 2:end])
     num(v) = [x isa Number ? Float64(x) : parse(Float64, string(x)) for x in v]
     group, mouse, time, clin = Int.(num(row("Population"))), Int.(num(row("ID"))), num(row("time (in d)")),
-                               num(row("Clindamycin signal"))
-    data = DataFrame(mouse = Int[], group = Int[], time = Float64[], genus = String[], abundance = Float64[],
-                     clindamycin = Float64[])
+        num(row("Clindamycin signal"))
+    data = DataFrame(
+        mouse = Int[], group = Int[], time = Float64[], genus = String[], abundance = Float64[],
+        clindamycin = Float64[]
+    )
     for g in genera
         v = num(row(g))
         append!(data, DataFrame(mouse = mouse, group = group, time = time, genus = g, abundance = v, clindamycin = clin))

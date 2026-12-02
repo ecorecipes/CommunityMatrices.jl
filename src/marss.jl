@@ -43,11 +43,13 @@ struct MARSSSpec
     R::Symbol
     U::Symbol
     A::Symbol
-    Z::Union{Nothing,Matrix{Float64}}
-    V0::Union{Nothing,Matrix{Float64}}
-    function MARSSSpec(; B::Symbol=:unconstrained, Q::Symbol=:diagonal,
-                       R::Symbol=:diagonal, U::Symbol=:unequal, A::Symbol=:zero,
-                       Z=nothing, V0=nothing)
+    Z::Union{Nothing, Matrix{Float64}}
+    V0::Union{Nothing, Matrix{Float64}}
+    function MARSSSpec(;
+            B::Symbol = :unconstrained, Q::Symbol = :diagonal,
+            R::Symbol = :diagonal, U::Symbol = :unequal, A::Symbol = :zero,
+            Z = nothing, V0 = nothing
+        )
         B in _VALID_MARSS_B ||
             throw(ArgumentError("B must be one of $_VALID_MARSS_B, got :$B"))
         Q in _VALID_MARSS_Q ||
@@ -189,7 +191,7 @@ function _free_a_indices(A_mode::Symbol, Z::Matrix{Float64})
         fixed = falses(n)
         for j in 1:m
             for i in 1:n
-                if abs(Z[i, j]) > 1e-12
+                if abs(Z[i, j]) > 1.0e-12
                     fixed[i] = true
                     break
                 end
@@ -225,7 +227,7 @@ function _count_marss_params(spec::MARSSSpec, n::Int, m::Int, free_a::Vector{Int
 end
 
 # Symmetrise and gently project a covariance matrix to positive definiteness.
-function _ensure_psd(M::Matrix{Float64}; floor::Float64=1e-10)
+function _ensure_psd(M::Matrix{Float64}; floor::Float64 = 1.0e-10)
     S = 0.5 .* (M .+ M')
     ev = eigen(Symmetric(S))
     vals = max.(ev.values, floor)
@@ -234,11 +236,13 @@ function _ensure_psd(M::Matrix{Float64}; floor::Float64=1e-10)
 end
 
 # Exact Kalman filter + RTS smoother + lag-1 covariance smoother (Holmes 2012).
-function _kalman_filter_smoother(obs_idx::Vector{Vector{Int}},
-                                 obs_val::Vector{Vector{Float64}},
-                                 B::Matrix{Float64}, u::Vector{Float64}, Q::Matrix{Float64},
-                                 Z::Matrix{Float64}, a::Vector{Float64}, R::Matrix{Float64},
-                                 x0::Vector{Float64}, V0::Matrix{Float64})
+function _kalman_filter_smoother(
+        obs_idx::Vector{Vector{Int}},
+        obs_val::Vector{Vector{Float64}},
+        B::Matrix{Float64}, u::Vector{Float64}, Q::Matrix{Float64},
+        Z::Matrix{Float64}, a::Vector{Float64}, R::Matrix{Float64},
+        x0::Vector{Float64}, V0::Matrix{Float64}
+    )
     T = length(obs_idx)
     m = length(x0)
     Im = Matrix{Float64}(I, m, m)
@@ -285,9 +289,9 @@ function _kalman_filter_smoother(obs_idx::Vector{Vector{Int}},
         Σ = Zt * Vp * Zt' .+ Rt
         Σ = 0.5 .* (Σ .+ Σ')
 
-        FΣ = cholesky(Symmetric(Σ); check=false)
+        FΣ = cholesky(Symmetric(Σ); check = false)
         if !issuccess(FΣ)
-            Σ = _ensure_psd(Σ; floor=1e-11)
+            Σ = _ensure_psd(Σ; floor = 1.0e-11)
             FΣ = cholesky(Symmetric(Σ))
         end
 
@@ -324,7 +328,7 @@ function _kalman_filter_smoother(obs_idx::Vector{Vector{Int}},
         Jt = if norm(V_filt[t + 1], Inf) == 0.0
             zeros(Float64, m, m)
         else
-            FV = cholesky(Symmetric(Vp_next); check=false)
+            FV = cholesky(Symmetric(Vp_next); check = false)
             if issuccess(FV)
                 (V_filt[t + 1] * B') / FV
             else
@@ -345,14 +349,14 @@ function _kalman_filter_smoother(obs_idx::Vector{Vector{Int}},
         Jt = J_gain[t + 1]
         Jtm1 = J_gain[t]
         V_lag1[t] = V_filt[t + 1] * Jtm1' .+
-                    Jt * (V_lag1[t + 1] .- B * V_filt[t + 1]) * Jtm1'
+            Jt * (V_lag1[t + 1] .- B * V_filt[t + 1]) * Jtm1'
     end
 
-    return (loglik=loglik, x_sm=x_sm, V_sm=V_sm, V_lag1=V_lag1)
+    return (loglik = loglik, x_sm = x_sm, V_sm = V_sm, V_lag1 = V_lag1)
 end
 
 # Project covariance matrix according to MARSS Q / R constraint.
-function _project_cov_constraint(W::Matrix{Float64}, mode::Symbol; floor::Float64=1e-9)
+function _project_cov_constraint(W::Matrix{Float64}, mode::Symbol; floor::Float64 = 1.0e-9)
     d = size(W, 1)
     Ws = 0.5 .* (W .+ W')
     if mode === :zero
@@ -367,8 +371,8 @@ function _project_cov_constraint(W::Matrix{Float64}, mode::Symbol; floor::Float6
         off_sum = sum(Ws) - sum(Ws[i, i] for i in 1:d)
         c = off_sum / (d * (d - 1))
         # Ensure strict positive definiteness: -d_val/(d-1) < c < d_val
-        c_lo = -diag_mean / (d - 1) + 1e-6 * diag_mean
-        c_hi = diag_mean - 1e-6 * diag_mean
+        c_lo = -diag_mean / (d - 1) + 1.0e-6 * diag_mean
+        c_hi = diag_mean - 1.0e-6 * diag_mean
         c = clamp(c, c_lo, c_hi)
         M = fill(c, d, d)
         for i in 1:d
@@ -376,7 +380,7 @@ function _project_cov_constraint(W::Matrix{Float64}, mode::Symbol; floor::Float6
         end
         return M
     elseif mode === :unconstrained
-        return _ensure_psd(Ws; floor=floor)
+        return _ensure_psd(Ws; floor = floor)
     end
     return throw(ArgumentError("unsupported covariance constraint :$mode"))
 end
@@ -400,8 +404,10 @@ Model equations:
 Missing entries at time `t` are handled via exact row projection in the Kalman update and
 exact conditional-expectation sufficient statistics in the M-step for `A` and `R`.
 """
-function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
-                   tol::Real=1e-6)
+function fit_marss(
+        Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer = 500,
+        tol::Real = 1.0e-6
+    )
     max_it = Int(max_iter)
     max_it >= 1 || throw(ArgumentError("max_iter must be at least 1, got $max_it"))
     tol > 0 || throw(ArgumentError("tol must be positive, got $tol"))
@@ -450,8 +456,10 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
 
     res_init = X1_reg .- (X0_reg * B' .+ u')
     cov_res = (res_init' * res_init) ./ max(T - 1, 1)
-    Q = _project_cov_constraint(0.7 .* cov_res .+ 1e-2 .* Matrix{Float64}(I, m, m), spec.Q;
-                                floor=1e-4)
+    Q = _project_cov_constraint(
+        0.7 .* cov_res .+ 1.0e-2 .* Matrix{Float64}(I, m, m), spec.Q;
+        floor = 1.0e-4
+    )
 
     a = zeros(Float64, n)
     if !isempty(free_a)
@@ -466,8 +474,10 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
     else
         r_obs = Y_interp .- (X_init * Z' .+ a')
         cov_obs = (r_obs' * r_obs) ./ T
-        _project_cov_constraint(0.3 .* cov_obs .+ 1e-2 .* Matrix{Float64}(I, n, n), spec.R;
-                                floor=1e-4)
+        _project_cov_constraint(
+            0.3 .* cov_obs .+ 1.0e-2 .* Matrix{Float64}(I, n, n), spec.R;
+            floor = 1.0e-4
+        )
     end
 
     x0 = vec(X_init[1, :])
@@ -504,7 +514,7 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
         end
 
         Qinv = try
-            inv(cholesky(Symmetric(_ensure_psd(Q; floor=1e-10))))
+            inv(cholesky(Symmetric(_ensure_psd(Q; floor = 1.0e-10))))
         catch
             pinv(Q)
         end
@@ -514,7 +524,7 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
         if spec.B === :unconstrained
             rhs_B = S10 .- u * s0'
             B_new = try
-                rhs_B / cholesky(Symmetric(_ensure_psd(S00; floor=1e-12)))
+                rhs_B / cholesky(Symmetric(_ensure_psd(S00; floor = 1.0e-12)))
             catch
                 rhs_B * pinv(S00)
             end
@@ -546,14 +556,14 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
 
         # 3. M-step for Q (holding updated B_new, u_new)
         WQ = S11 .- S10 * B_new' .- B_new * S10' .+ B_new * S00 * B_new' .-
-             s1 * u_new' .- u_new * s1' .+ (B_new * s0) * u_new' .+ u_new * (B_new * s0)' .+
-             T .* (u_new * u_new')
-        Q_new = _project_cov_constraint(WQ ./ T, spec.Q; floor=1e-9)
+            s1 * u_new' .- u_new * s1' .+ (B_new * s0) * u_new' .+ u_new * (B_new * s0)' .+
+            T .* (u_new * u_new')
+        Q_new = _project_cov_constraint(WQ ./ T, spec.Q; floor = 1.0e-9)
 
         # 4. M-step for x0 (Holmes 2012 Eq. 11: when V0 = 0, x0 = (B'Q⁻¹B)⁻¹ B'Q⁻¹(x_{1|T} - u))
         x0_new = if fixed_x0
             Qnew_inv = try
-                inv(cholesky(Symmetric(_ensure_psd(Q_new; floor=1e-10))))
+                inv(cholesky(Symmetric(_ensure_psd(Q_new; floor = 1.0e-10))))
             catch
                 pinv(Q_new)
             end
@@ -576,7 +586,7 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
                 Matrix{Float64}(I, n, n)
             else
                 try
-                    inv(cholesky(Symmetric(_ensure_psd(R; floor=1e-10))))
+                    inv(cholesky(Symmetric(_ensure_psd(R; floor = 1.0e-10))))
                 catch
                     pinv(R)
                 end
@@ -638,7 +648,7 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
                     Roo = R[oi, oi]
                     Rmo = R[mi, oi]
                     Rmm = R[mi, mi]
-                    F_oo = cholesky(Symmetric(_ensure_psd(Roo; floor=1e-11)); check=false)
+                    F_oo = cholesky(Symmetric(_ensure_psd(Roo; floor = 1.0e-11)); check = false)
                     Δt = issuccess(F_oo) ? (Rmo / F_oo) : (Rmo * pinv(Roo))
                     Ωm = Rmm .- Δt * Rmo'
                     Ωm = 0.5 .* (Ωm .+ Ωm')
@@ -656,12 +666,14 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
                     WR[mi, mi] .+= Ωm
                 end
             end
-            R_new = _project_cov_constraint(WR ./ T, spec.R; floor=1e-9)
+            R_new = _project_cov_constraint(WR ./ T, spec.R; floor = 1.0e-9)
         end
 
         # Measure max parameter step and evaluate updated Kalman filter log-likelihood
-        dp = max(norm(B_new .- B, Inf), norm(u_new .- u, Inf), norm(Q_new .- Q, Inf),
-                 norm(R_new .- R, Inf), norm(a_new .- a, Inf), norm(x0_new .- x0, Inf))
+        dp = max(
+            norm(B_new .- B, Inf), norm(u_new .- u, Inf), norm(Q_new .- Q, Inf),
+            norm(R_new .- R, Inf), norm(a_new .- a, Inf), norm(x0_new .- x0, Inf)
+        )
         B, u, Q, R, a, x0 = B_new, u_new, Q_new, R_new, a_new, x0_new
 
         kf_new = _kalman_filter_smoother(obs_idx, obs_val, B, u, Q, Z, a, R, x0, V0)
@@ -669,7 +681,7 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
         kf = kf_new
 
         if iter >= 5 && abs(ll - prev_ll) <= tol * max(1.0, abs(ll)) &&
-           dp <= 100.0 * sqrt(tol)
+                dp <= 100.0 * sqrt(tol)
             converged = true
             break
         end
@@ -688,15 +700,19 @@ function fit_marss(Y::AbstractMatrix, spec::MARSSSpec; max_iter::Integer=500,
     aic = -2.0 * kf.loglik + 2.0 * K
     aicc = n_obs > K + 1 ? aic + 2.0 * K * (K + 1) / (n_obs - K - 1) : Inf
 
-    return MARSSFit(spec, states, state_vcov, B, u, Q, R, a, Z, x0, V0,
-                    kf.loglik, aic, aicc, K, n_obs, converged, iters)
+    return MARSSFit(
+        spec, states, state_vcov, B, u, Q, R, a, Z, x0, V0,
+        kf.loglik, aic, aicc, K, n_obs, converged, iters
+    )
 end
 
-function fit_marss(Y::AbstractMatrix; B::Symbol=:unconstrained, Q::Symbol=:diagonal,
-                   R::Symbol=:diagonal, U::Symbol=:unequal, A::Symbol=:zero, Z=I,
-                   V0=nothing, max_iter::Integer=500, tol::Real=1e-6)
-    spec = MARSSSpec(; B=B, Q=Q, R=R, U=U, A=A, Z=Z, V0=V0)
-    return fit_marss(Y, spec; max_iter=max_iter, tol=tol)
+function fit_marss(
+        Y::AbstractMatrix; B::Symbol = :unconstrained, Q::Symbol = :diagonal,
+        R::Symbol = :diagonal, U::Symbol = :unequal, A::Symbol = :zero, Z = I,
+        V0 = nothing, max_iter::Integer = 500, tol::Real = 1.0e-6
+    )
+    spec = MARSSSpec(; B = B, Q = Q, R = R, U = U, A = A, Z = Z, V0 = V0)
+    return fit_marss(Y, spec; max_iter = max_iter, tol = tol)
 end
 
 """
@@ -714,25 +730,28 @@ estimated process-noise variance diagonal `Diagonal(diag(fit.Q))` and every metr
 `jacobian_profile` — applies directly. Pass `equilibrium = Float64[]` to omit a reference
 state, or supply an explicit equilibrium vector.
 """
-function marss_jacobian(fit::MARSSFit; taxa::AbstractVector{<:AbstractString}=String[],
-                        equilibrium::Union{Nothing,AbstractVector{<:Real}}=nothing,
-                        meta::Union{Nothing,MatrixMetadata}=nothing)
+function marss_jacobian(
+        fit::MARSSFit; taxa::AbstractVector{<:AbstractString} = String[],
+        equilibrium::Union{Nothing, AbstractVector{<:Real}} = nothing,
+        meta::Union{Nothing, MatrixMetadata} = nothing
+    )
     m = size(fit.B, 1)
     taxa_vec = isempty(taxa) ? String[] : String[String(t) for t in taxa]
     md = if meta !== nothing
         meta
     else
         MatrixMetadata(;
-                       taxa=taxa_vec,
-                       state_variables="MARSS latent states",
-                       derivation="MARSS(1) discrete-time transition matrix B (B=$(fit.spec.B), Q=$(fit.spec.Q), R=$(fit.spec.R), logLik=$(round(fit.loglik; digits = 3)))")
+            taxa = taxa_vec,
+            state_variables = "MARSS latent states",
+            derivation = "MARSS(1) discrete-time transition matrix B (B=$(fit.spec.B), Q=$(fit.spec.Q), R=$(fit.spec.R), logLik=$(round(fit.loglik; digits = 3)))"
+        )
     end
     eq_vec = if equilibrium === nothing
-        [sqrt(max(fit.Q[i, i], 1e-12)) for i in 1:m]
+        [sqrt(max(fit.Q[i, i], 1.0e-12)) for i in 1:m]
     elseif isempty(equilibrium)
         Float64[]
     else
         collect(Float64, equilibrium)
     end
-    return Jacobian(fit.B, eq_vec; meta=md, time=:discrete)
+    return Jacobian(fit.B, eq_vec; meta = md, time = :discrete)
 end

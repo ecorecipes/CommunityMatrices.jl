@@ -15,7 +15,7 @@ v(t) = [x_t,\\; x_{t-\\tau},\\; \\dots,\\; x_{t - (E - 1)\\tau}].
 
 The returned matrix has size `(length(x) - (E - 1) * tau, E)`.
 """
-function delay_embedding(x::AbstractVector{<:Real}, E::Integer; tau::Integer=1)
+function delay_embedding(x::AbstractVector{<:Real}, E::Integer; tau::Integer = 1)
     Ev = Int(E)
     tv = Int(tau)
     Ev >= 1 || throw(ArgumentError("embedding dimension E must be >= 1, got $Ev"))
@@ -38,7 +38,7 @@ end
 function _edm_metrics(obs::Vector{Float64}, pred::Vector{Float64})
     n = length(obs)
     if n < 2
-        return (rho=NaN, mae=NaN, rmse=NaN, n_pred=n)
+        return (rho = NaN, mae = NaN, rmse = NaN, n_pred = n)
     end
     mae = mean(abs.(obs .- pred))
     rmse = sqrt(mean(abs2.(obs .- pred)))
@@ -47,7 +47,7 @@ function _edm_metrics(obs::Vector{Float64}, pred::Vector{Float64})
     vo = sum(abs2, obs .- mo)
     vp = sum(abs2, pred .- mp)
     rho = (vo > 0.0 && vp > 0.0) ? sum((obs .- mo) .* (pred .- mp)) / sqrt(vo * vp) : NaN
-    return (rho=rho, mae=mae, rmse=rmse, n_pred=n)
+    return (rho = rho, mae = mae, rmse = rmse, n_pred = n)
 end
 
 # Build full-index delay vector lookup M_full[t, :] for valid t >= t_min = (E - 1) * tau + 1.
@@ -65,8 +65,10 @@ function _build_embedding_lookup(x::Vector{Float64}, E::Int, tau::Int)
 end
 
 # Core simplex projection predicting target `y[t + tp]` from embedding `M` of source series.
-function _simplex_core(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{Int},
-                       pred_idx::Vector{Int}, E::Int, tp::Int, exclusion_radius::Int)
+function _simplex_core(
+        M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{Int},
+        pred_idx::Vector{Int}, E::Int, tp::Int, exclusion_radius::Int
+    )
     k = E + 1
     length(lib_idx) >= k ||
         throw(ArgumentError("library has $(length(lib_idx)) valid points; need at least E + 1 = $k"))
@@ -83,7 +85,7 @@ function _simplex_core(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{I
     nn_idx = Vector{Int}(undef, k)
     nn_dist = Vector{Float64}(undef, k)
     w = Vector{Float64}(undef, k)
-    min_w = 1e-6
+    min_w = 1.0e-6
 
     for pt in pred_idx
         target_t = pt + tp
@@ -155,8 +157,10 @@ function _simplex_core(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{I
     end
 
     met = _edm_metrics(obs, preds)
-    return (obs=obs, predictions=preds, rho=met.rho, mae=met.mae,
-            rmse=met.rmse, n_pred=met.n_pred)
+    return (
+        obs = obs, predictions = preds, rho = met.rho, mae = met.mae,
+        rmse = met.rmse, n_pred = met.n_pred,
+    )
 end
 
 function _resolve_lib_pred(N::Int, t_min::Int, tp::Int, lib, pred)
@@ -170,16 +174,20 @@ function _resolve_lib_pred(N::Int, t_min::Int, tp::Int, lib, pred)
     pred_raw = pred === nothing ? collect(1:N) : collect(Int, pred)
     lib_max = maximum(lib_raw)
     lib_min = minimum(lib_raw)
-    lib_idx = [t
-               for t in lib_raw
-               if t >= t_min && 1 <= t + tp <= N &&
-                      (lib === nothing || (lib_min <= t + tp <= lib_max))]
+    lib_idx = [
+        t
+            for t in lib_raw
+            if t >= t_min && 1 <= t + tp <= N &&
+            (lib === nothing || (lib_min <= t + tp <= lib_max))
+    ]
     pred_max = maximum(pred_raw)
     pred_min = minimum(pred_raw)
-    pred_idx = [t
-                for t in pred_raw
-                if t >= t_min && 1 <= t + tp <= N &&
-                       (pred === nothing || (pred_min <= t + tp <= pred_max))]
+    pred_idx = [
+        t
+            for t in pred_raw
+            if t >= t_min && 1 <= t + tp <= N &&
+            (pred === nothing || (pred_min <= t + tp <= pred_max))
+    ]
     return lib_idx, pred_idx, false
 end
 
@@ -199,9 +207,11 @@ using `E + 1` nearest neighbours in delay-coordinate space with exponential dist
 When `E` is a collection (default `1:8`), returns `(E, rho, mae, rmse, E_opt, best_rho)`.
 When `E` is a single integer, returns `(E, rho, mae, rmse, observations, predictions)`.
 """
-function simplex_projection(x::AbstractVector{<:Real}; E=1:8, tau::Integer=1,
-                            tp::Integer=1, lib=nothing, pred=nothing,
-                            exclusion_radius::Integer=0)
+function simplex_projection(
+        x::AbstractVector{<:Real}; E = 1:8, tau::Integer = 1,
+        tp::Integer = 1, lib = nothing, pred = nothing,
+        exclusion_radius::Integer = 0
+    )
     xv = collect(Float64, x)
     N = length(xv)
     tv = Int(tau)
@@ -215,8 +225,10 @@ function simplex_projection(x::AbstractVector{<:Real}; E=1:8, tau::Integer=1,
         M, t_min = _build_embedding_lookup(xv, Ev, tv)
         lib_idx, pred_idx, _ = _resolve_lib_pred(N, t_min, tpv, lib, pred)
         res = _simplex_core(M, xv, lib_idx, pred_idx, Ev, tpv, exr)
-        return (E=Ev, rho=res.rho, mae=res.mae, rmse=res.rmse,
-                observations=res.obs, predictions=res.predictions)
+        return (
+            E = Ev, rho = res.rho, mae = res.mae, rmse = res.rmse,
+            observations = res.obs, predictions = res.predictions,
+        )
     end
 
     Es = collect(Int, E)
@@ -234,14 +246,18 @@ function simplex_projection(x::AbstractVector{<:Real}; E=1:8, tau::Integer=1,
     end
     valid = findall(isfinite, rhos)
     best_i = isempty(valid) ? 1 : valid[argmax(rhos[valid])]
-    return (E=Es, rho=rhos, mae=maes, rmse=rmses,
-            E_opt=Es[best_i], best_rho=rhos[best_i])
+    return (
+        E = Es, rho = rhos, mae = maes, rmse = rmses,
+        E_opt = Es[best_i], best_rho = rhos[best_i],
+    )
 end
 
 # S-map SVD locally weighted linear solver (Sugihara 1994; rEDM::SMap).
-function _smap_predict_series(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{Int},
-                              pred_idx::Vector{Int}, E::Int, tp::Int, theta::Float64,
-                              exclusion_radius::Int)
+function _smap_predict_series(
+        M::Matrix{Float64}, y::Vector{Float64}, lib_idx::Vector{Int},
+        pred_idx::Vector{Int}, E::Int, tp::Int, theta::Float64,
+        exclusion_radius::Int
+    )
     n_lib = length(lib_idx)
     obs = Float64[]
     preds = Float64[]
@@ -293,7 +309,7 @@ function _smap_predict_series(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::V
 
         # SVD least squares matching rEDM::SMap singular-value truncation (1e-5 * s_max)
         F = svd(A)
-        s_thresh = 1e-5 * (isempty(F.S) ? 0.0 : F.S[1])
+        s_thresh = 1.0e-5 * (isempty(F.S) ? 0.0 : F.S[1])
         utb = F.U' * b
         c = zeros(Float64, E + 1)
         for j in eachindex(F.S)
@@ -311,8 +327,10 @@ function _smap_predict_series(M::Matrix{Float64}, y::Vector{Float64}, lib_idx::V
     end
 
     met = _edm_metrics(obs, preds)
-    return (obs=obs, predictions=preds, rho=met.rho, mae=met.mae,
-            rmse=met.rmse, n_pred=met.n_pred)
+    return (
+        obs = obs, predictions = preds, rho = met.rho, mae = met.mae,
+        rmse = met.rmse, n_pred = met.n_pred,
+    )
 end
 
 """
@@ -328,11 +346,15 @@ maps with localisation parameter `θ ∈ thetas` (`θ = 0` is a global linear AR
 A strictly positive improvement `delta_rho = max_θ ρ(θ) - ρ(0)` (`nonlinear == true`) is the
 signature of nonlinear state-dependent dynamics rather than linear stochastic dynamics.
 """
-function smap_nonlinearity(x::AbstractVector{<:Real}; E::Integer, tau::Integer=1,
-                           tp::Integer=1,
-                           thetas::AbstractVector{<:Real}=[0.0, 0.1, 0.5, 1.0, 2.0, 4.0,
-                                                           8.0],
-                           lib=nothing, pred=nothing, exclusion_radius::Integer=0)
+function smap_nonlinearity(
+        x::AbstractVector{<:Real}; E::Integer, tau::Integer = 1,
+        tp::Integer = 1,
+        thetas::AbstractVector{<:Real} = [
+            0.0, 0.1, 0.5, 1.0, 2.0, 4.0,
+            8.0,
+        ],
+        lib = nothing, pred = nothing, exclusion_radius::Integer = 0
+    )
     xv = collect(Float64, x)
     Ev = Int(E)
     tv = Int(tau)
@@ -360,17 +382,19 @@ function smap_nonlinearity(x::AbstractVector{<:Real}; E::Integer, tau::Integer=1
 
     idx0 = findfirst(==(0.0), th)
     rho_lin = idx0 === nothing ?
-              _smap_predict_series(M, xv, lib_idx, pred_idx, Ev, tpv, 0.0, exr).rho :
-              rhos[idx0]
+        _smap_predict_series(M, xv, lib_idx, pred_idx, Ev, tpv, 0.0, exr).rho :
+        rhos[idx0]
     valid = findall(isfinite, rhos)
     best_i = isempty(valid) ? 1 : valid[argmax(rhos[valid])]
     rho_max = rhos[best_i]
     delta_rho = rho_max - rho_lin
 
-    return (thetas=th, rho=rhos, mae=maes, rmse=rmses,
-            theta_opt=th[best_i], rho_linear=rho_lin, rho_max=rho_max,
-            delta_rho=delta_rho,
-            nonlinear=isfinite(delta_rho) && delta_rho > 0.0 && th[best_i] > 0.0)
+    return (
+        thetas = th, rho = rhos, mae = maes, rmse = rmses,
+        theta_opt = th[best_i], rho_linear = rho_lin, rho_max = rho_max,
+        delta_rho = delta_rho,
+        nonlinear = isfinite(delta_rho) && delta_rho > 0.0 && th[best_i] > 0.0,
+    )
 end
 
 # Sample `L` indices from `pool` (without replacement when L <= length(pool)).
@@ -410,12 +434,14 @@ about `x` is encoded in the shadow manifold ``M_y`` reconstructed from `y`. Cons
 provide one-sided nonparametric p-values `p_x_causes_y` and `p_y_causes_x` (`NaN` when
 `n_surrogates == 0`).
 """
-function convergent_cross_mapping(x::AbstractVector{<:Real}, y::AbstractVector{<:Real};
-                                  E::Integer, tau::Integer=1, tp::Integer=0,
-                                  lib_sizes=nothing, n_samples::Integer=25,
-                                  rng::AbstractRNG=Random.Xoshiro(1),
-                                  exclusion_radius::Integer=0,
-                                  n_surrogates::Integer=0)
+function convergent_cross_mapping(
+        x::AbstractVector{<:Real}, y::AbstractVector{<:Real};
+        E::Integer, tau::Integer = 1, tp::Integer = 0,
+        lib_sizes = nothing, n_samples::Integer = 25,
+        rng::AbstractRNG = Random.Xoshiro(1),
+        exclusion_radius::Integer = 0,
+        n_surrogates::Integer = 0
+    )
     xv = collect(Float64, x)
     yv = collect(Float64, y)
     N = length(xv)
@@ -444,7 +470,7 @@ function convergent_cross_mapping(x::AbstractVector{<:Real}, y::AbstractVector{<
     Ls = if lib_sizes === nothing
         L_min = max(Ev + 2, min(15, n_valid ÷ 4))
         L_max = n_valid
-        unique(round.(Int, range(L_min, L_max; length=min(6, max(2, L_max - L_min + 1)))))
+        unique(round.(Int, range(L_min, L_max; length = min(6, max(2, L_max - L_min + 1)))))
     else
         v = collect(Int, lib_sizes)
         isempty(v) && throw(ArgumentError("lib_sizes must be non-empty"))
@@ -475,9 +501,9 @@ function convergent_cross_mapping(x::AbstractVector{<:Real}, y::AbstractVector{<
     end
 
     conv_xy = mL >= 2 && isfinite(rho_xy[1]) && isfinite(rho_xy[end]) &&
-              rho_xy[end] > 0.1 && (rho_xy[end] - rho_xy[1] > 0.05)
+        rho_xy[end] > 0.1 && (rho_xy[end] - rho_xy[1] > 0.05)
     conv_yx = mL >= 2 && isfinite(rho_yx[1]) && isfinite(rho_yx[end]) &&
-              rho_yx[end] > 0.1 && (rho_yx[end] - rho_yx[1] > 0.05)
+        rho_yx[end] > 0.1 && (rho_yx[end] - rho_yx[1] > 0.05)
 
     p_xy = NaN
     p_yx = NaN
@@ -505,8 +531,10 @@ function convergent_cross_mapping(x::AbstractVector{<:Real}, y::AbstractVector{<
         p_yx = (1 + ge_yx) / (1 + nsur)
     end
 
-    return (lib_sizes=Ls, rho_x_causes_y=rho_xy, rho_y_causes_x=rho_yx,
-            se_x_causes_y=se_xy, se_y_causes_x=se_yx,
-            converged_x_causes_y=conv_xy, converged_y_causes_x=conv_yx,
-            p_x_causes_y=p_xy, p_y_causes_x=p_yx)
+    return (
+        lib_sizes = Ls, rho_x_causes_y = rho_xy, rho_y_causes_x = rho_yx,
+        se_x_causes_y = se_xy, se_y_causes_x = se_yx,
+        converged_x_causes_y = conv_xy, converged_y_causes_x = conv_yx,
+        p_x_causes_y = p_xy, p_y_causes_x = p_yx,
+    )
 end
