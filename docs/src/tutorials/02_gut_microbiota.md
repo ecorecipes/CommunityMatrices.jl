@@ -464,8 +464,7 @@ invtab
   stopped.
 - **They cannot support data-driven Jacobians.** That would need long,
   evenly spaced series with many more samples than taxa. Long
-  perturbation studies such as MDSINE2 (Bucci et al.
-  2016) come closer.
+  perturbation studies such as MDSINE2 (Bucci et al. 2016) come closer.
 
 ## Caveats
 
