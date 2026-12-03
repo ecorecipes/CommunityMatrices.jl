@@ -125,7 +125,9 @@ combine(groupby(tab, :dataset), nrow => :n, :Ωs => median => :Ωs_median, :Ωs 
         [:S, :Ωs] => ((x, y) -> cor(x, y)) => :cor_S_Ωs)
 ```
 
+```@raw html
 <div><div style = "float: left;">2×8 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | dataset | n | Ωs_median | Ωs_min | Ωs_max | competitive_share | cor_effect_Ωs | cor_S_Ωs |
 |---:|:---|---:|---:|---:|---:|---:|---:|---:|
@@ -214,7 +216,9 @@ combine(groupby(big, :dataset), nrow => :n, :percentile => median => :median_per
         :percentile => (x -> count(>(0.5), x)) => :above_half)
 ```
 
+```@raw html
 <div><div style = "float: left;">2×4 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | dataset |     n | median_percentile | above_half |
 |----:|:--------|------:|------------------:|-----------:|
@@ -277,7 +281,9 @@ sort!(unstack(combine(groupby(tab, [:dataset, :S]), :qss => (x -> round(median(x
               :S, :dataset, :qss_median), :S)
 ```
 
+```@raw html
 <div><div style = "float: left;">7×3 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row |     S |  Kinlock |    Adler |
 |----:|------:|---------:|---------:|
@@ -322,7 +328,9 @@ signs
 
     stable draws: 0.45
 
+```@raw html
 <div><div style = "float: left;">4×5 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | response    | press Danthonia | press Deschampsia | press Festuca | press Lolium |
 |----:|:------------|----------------:|------------------:|--------------:|-------------:|

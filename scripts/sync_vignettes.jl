@@ -136,7 +136,7 @@ function documenter_html(text::AbstractString)
         s = fix_continuation_lists(s)
         s = replace(
             s,
-            r"^[ \t]*(?:<div\b[^>]*>|</div>)[ \t]*$"m =>
+            r"^[ \t]*(?:<div\b.*>|</div>)[ \t]*$"m =>
                 tag -> "```@raw html\n" *
                 strip(tag) *
                 "\n```"

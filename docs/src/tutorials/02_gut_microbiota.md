@@ -96,7 +96,9 @@ top.](02_gut_microbiota_files/figure-commonmark/cell-5-output-1.svg)
 DataFrame(genus = short.(genera), growth = round.(a.r; digits = 2), susceptibility = round.(ε; digits = 2))
 ```
 
+```@raw html
 <div><div style = "float: left;">11×3 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | genus                   |  growth | susceptibility |
 |----:|:------------------------|--------:|---------------:|
@@ -164,7 +166,9 @@ DataFrame(genus = short.(genera[absent]), invasion_rate = round.(gr[absent]; dig
           present_at_day_0 = day0[absent] .> 0)
 ```
 
+```@raw html
 <div><div style = "float: left;">5×3 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | genus                 | invasion_rate | present_at_day_0 |
 |----:|:----------------------|--------------:|-----------------:|
@@ -326,7 +330,9 @@ predicted by the fitted model
 DataFrame(rows)
 ```
 
+```@raw html
 <div><div style = "float: left;">3×5 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | mouse | cor_floor_1e4 | cor_floor_1e6 | cor_floor_1e8 | cor_present_only |
 |----:|------:|--------------:|--------------:|--------------:|-----------------:|
@@ -425,7 +431,9 @@ invtab.treatment = getindex.(Ref(Dict(1 => "spores only", 2 => "clindamycin", 3 
 invtab
 ```
 
+```@raw html
 <div><div style = "float: left;">9×5 DataFrame</div><div style = "clear: both;"></div></div><div class = "data-frame" style = "overflow-x: scroll;">
+```
 
 | Row | mouse | group | points | invariability | treatment            |
 |----:|------:|------:|-------:|--------------:|:---------------------|
