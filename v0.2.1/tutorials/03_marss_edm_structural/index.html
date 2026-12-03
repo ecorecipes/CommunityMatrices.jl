@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>MARSS state-space inference, EDM causality, and high-dimensional feasibility · CommunityMatrices.jl</title><meta name="title" content="MARSS state-space inference, EDM causality, and high-dimensional feasibility · CommunityMatrices.jl"/><meta property="og:title" content="MARSS state-space inference, EDM causality, and high-dimensional feasibility · CommunityMatrices.jl"/><meta property="twitter:title" content="MARSS state-space inference, EDM causality, and high-dimensional feasibility · CommunityMatrices.jl"/><meta name="description" content="Documentation for CommunityMatrices.jl."/><meta property="og:description" content="Documentation for CommunityMatrices.jl."/><meta property="twitter:description" content="Documentation for CommunityMatrices.jl."/><meta property="og:url" content="https://ecorecipes.github.io/CommunityMatrices.jl/tutorials/03_marss_edm_structural/"/><meta property="twitter:url" content="https://ecorecipes.github.io/CommunityMatrices.jl/tutorials/03_marss_edm_structural/"/><link rel="canonical" href="https://ecorecipes.github.io/CommunityMatrices.jl/tutorials/03_marss_edm_structural/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">CommunityMatrices.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_plant_communities/">Plant communities: structural stability and sign patterns</a></li><li><a class="tocitem" href="../02_gut_microbiota/">A gut microbiota under antibiotics</a></li><li class="is-active"><a class="tocitem" href>MARSS state-space inference, EDM causality, and high-dimensional feasibility</a><ul class="internal"><li><a class="tocitem" href="#Overview"><span>Overview</span></a></li><li><a class="tocitem" href="#1.-MARSS-state-space-inference-with-missing-surveys-(Holmes-et-al.-2012)"><span>1. MARSS state-space inference with missing surveys (Holmes et al. 2012)</span></a></li><li><a class="tocitem" href="#2.-Sugihara-et-al.-(2012):-mirage-correlations-and-Convergent-Cross-Mapping"><span>2. Sugihara et al. (2012): mirage correlations &amp; Convergent Cross Mapping</span></a></li><li><a class="tocitem" href="#3.-High-dimensional-structural-feasibility-\\Omega(A)-(Saavedra-et-al.-2017;-Song-et-al.-2018)"><span>3. High-dimensional structural feasibility <span>$\Omega(A)$</span> (Saavedra et al. 2017; Song et al. 2018)</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li></ul></li><li><span class="tocitem">API Reference</span><ul><li><a class="tocitem" href="../../api/matrices/">Interaction matrices and Lotka–Volterra</a></li><li><a class="tocitem" href="../../api/structural/">Structural stability and sign patterns</a></li><li><a class="tocitem" href="../../api/timeseries/">Time series, MARSS and EDM</a></li><li><a class="tocitem" href="../../api/data/">Empirical data</a></li><li><a class="tocitem" href="../../api/metrics/">Metrics from ResilienceCore</a></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>MARSS state-space inference, EDM causality, and high-dimensional feasibility</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>MARSS state-space inference, EDM causality, and high-dimensional feasibility</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/CommunityMatrices.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/CommunityMatrices.jl/blob/main/docs/src/tutorials/03_marss_edm_structural.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="MARSS-state-space-inference,-EDM-causality,-and-high-dimensional-structural-feasibility"><a class="docs-heading-anchor" href="#MARSS-state-space-inference,-EDM-causality,-and-high-dimensional-structural-feasibility">MARSS state-space inference, EDM causality, and high-dimensional structural feasibility</a><a id="MARSS-state-space-inference,-EDM-causality,-and-high-dimensional-structural-feasibility-1"></a><a class="docs-heading-anchor-permalink" href="#MARSS-state-space-inference,-EDM-causality,-and-high-dimensional-structural-feasibility" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#overview">Overview</a></li><li><a href="#1-marss-state-space-inference-with-missing-surveys-holmes-et-al-2012">1. MARSS state-space inference with missing surveys (Holmes et al. 2012)</a></li><li><a href="#2-sugihara-et-al-2012-mirage-correlations--convergent-cross-mapping">2. Sugihara et al. (2012): mirage correlations &amp; Convergent Cross Mapping</a></li><li><a href="#3-high-dimensional-structural-feasibility-omegaa-saavedra-et-al-2017-song-et-al-2018">3. High-dimensional structural feasibility <span>$\Omega(A)$</span> (Saavedra et al. 2017; Song et al. 2018)</a></li><li><a href="#references">References</a></li></ul><h2 id="Overview"><a class="docs-heading-anchor" href="#Overview">Overview</a><a id="Overview-1"></a><a class="docs-heading-anchor-permalink" href="#Overview" title="Permalink"></a></h2><p>Inferring community interaction matrices and stability from real ecological monitoring poses three recurring challenges:</p><ol><li><strong>Observation noise and missing surveys</strong> bias naive autoregression  estimates of species interactions. <strong>Multivariate Autoregressive  State-Space (MARSS)</strong> models (Holmes, Ward &amp; Wills 2012) separate  process covariance <span>$Q$</span> from observation error <span>$R$</span>, handle missing  observations via exact Kalman projection, and yield a discrete-time  community Jacobian (<code>marss_jacobian</code>) directly compatible with every  <code>ResilienceCore</code> stability metric.</li><li><strong>Mirage correlations in nonlinear ecosystems</strong> cause Pearson  correlation to flip sign or vanish even between strongly coupled  species. <strong>Empirical Dynamic Modeling (EDM)</strong> (Sugihara &amp; May 1990;  Sugihara 1994; Sugihara et al. 2012) reconstructs attractor geometry  via Takens delay embedding, tests for nonlinearity with S-maps, and  identifies directional causality via <strong>Convergent Cross Mapping  (CCM)</strong>.</li><li><strong>High-dimensional structural stability:</strong> naive hit-and-miss  spherical sampling of the Lotka–Volterra feasibility domain  <span>$\Omega(A)$</span> fails exponentially above <span>$S \approx 10$</span> species. The  <strong>Genz (1992)</strong> separation-of-variables integrator  (<code>feasibility_volume_genz</code>) computes <span>$\Omega(A)$</span> and  <span>$\omega(A) = \Omega(A)^{1/S}$</span> accurately across empirical plant  networks (Kinlock 2019; Adler et al. 2018), the 11-taxon gut  microbiota of Stein et al. (2013), and <span>$S = 20+$</span> species  communities.</li></ol><pre><code class="language-julia hljs">using CommunityMatrices
+using DataFrames
+using LinearAlgebra, Printf, Random, Statistics
+using Plots
+gr()</code></pre><pre><code class="nohighlight hljs">Plots.GRBackend()</code></pre><h2 id="1.-MARSS-state-space-inference-with-missing-surveys-(Holmes-et-al.-2012)"><a class="docs-heading-anchor" href="#1.-MARSS-state-space-inference-with-missing-surveys-(Holmes-et-al.-2012)">1. MARSS state-space inference with missing surveys (Holmes et al. 2012)</a><a id="1.-MARSS-state-space-inference-with-missing-surveys-(Holmes-et-al.-2012)-1"></a><a class="docs-heading-anchor-permalink" href="#1.-MARSS-state-space-inference-with-missing-surveys-(Holmes-et-al.-2012)" title="Permalink"></a></h2><p>We simulate a 3-species ecological community (resource, herbivore, predator) monitored over 80 time steps on a log-abundance scale with observation noise and 12% missing surveys (including two completely missed sampling campaigns). We compare an unconstrained interaction model (<code>B = :unconstrained</code>) against a non-interacting diagonal null (<code>B = :diagonal</code>) by <span>$\text{AIC}_c$</span>, then pass the fitted interaction matrix directly to <code>ResilienceCore</code> via <code>marss_jacobian</code>.</p><pre><code class="language-julia hljs">rng = Xoshiro(2026)
+T_len = 80
+taxa_names = [&quot;Resource&quot;, &quot;Herbivore&quot;, &quot;Predator&quot;]
+B_true = [ 0.72 -0.22  0.00;
+           0.18  0.65 -0.20;
+           0.00  0.16  0.68]
+u_true = [0.15, -0.05, -0.08]
+q_sd = [0.18, 0.16, 0.14]
+r_sd = [0.15, 0.15, 0.12]
+
+X_latent = zeros(Float64, T_len, 3)
+x_cur = [0.8, 0.2, -0.3]
+for t in 1:T_len
+    x_cur = B_true * x_cur .+ u_true .+ q_sd .* randn(rng, 3)
+    X_latent[t, :] = x_cur
+end
+
+Y_obs = Matrix{Union{Missing,Float64}}(X_latent .+ randn(rng, T_len, 3) .* r_sd&#39;)
+# Drop ~12% observations including two completely missed surveys at t = 30 and t = 58
+for t in (30, 58), j in 1:3
+    Y_obs[t, j] = missing
+end
+for _ in 1:22
+    Y_obs[rand(rng, 2:(T_len - 1)), rand(rng, 1:3)] = missing
+end
+
+fit_full = fit_marss(Y_obs; B = :unconstrained, Q = :diagonal, R = :diagonal,
+                     U = :unequal, max_iter = 600, tol = 1e-6)
+fit_diag = fit_marss(Y_obs; B = :diagonal, Q = :diagonal, R = :diagonal,
+                     U = :unequal, max_iter = 600, tol = 1e-6)
+
+@printf(&quot;Unconstrained B: logLik = %.2f, AICc = %.2f (K = %d, n_obs = %d)\n&quot;,
+        fit_full.loglik, fit_full.aicc, fit_full.n_params, fit_full.n_obs)
+@printf(&quot;Diagonal B null: logLik = %.2f, AICc = %.2f (ΔAICc = %+.2f)\n&quot;,
+        fit_diag.loglik, fit_diag.aicc, fit_diag.aicc - fit_full.aicc)
+
+# Direct bridge to ResilienceCore metrics via discrete-time CommunityMatrices.Jacobian
+J_est = marss_jacobian(fit_full; taxa = taxa_names)
+J_true = Jacobian(B_true, q_sd; meta = MatrixMetadata(; taxa = taxa_names), time = :discrete)
+prof_est = jacobian_profile(J_est)
+prof_true = jacobian_profile(J_true)
+
+@printf(&quot;Resilience R∞:   estimated = %.3f (true = %.3f)\n&quot;, prof_est.Rinf, prof_true.Rinf)
+@printf(&quot;Reactivity R0:   estimated = %.3f (true = %.3f)\n&quot;, prof_est.R0, prof_true.R0)
+@printf(&quot;Press sens. S:   estimated = %.3f (true = %.3f)\n&quot;, prof_est.S, prof_true.S)
+@printf(&quot;Stoch. invar.:   estimated = %.3f (true = %.3f)\n&quot;,
+        stochastic_invariability(J_est), stochastic_invariability(J_true))
+
+# Plot observed (with missing gaps), true latent state, and RTS-smoothed estimate ± 1.96 SD
+t_grid = 1:T_len
+p_list = []
+for j in 1:3
+    sd_j = [sqrt(fit_full.state_vcov[t][j, j]) for t in t_grid]
+    obs_t = [t for t in t_grid if !ismissing(Y_obs[t, j])]
+    obs_y = [Float64(Y_obs[t, j]) for t in obs_t]
+    pj = plot(t_grid, fit_full.states[:, j]; ribbon = 1.96 .* sd_j, fillalpha = 0.22,
+              lw = 2.0, color = :steelblue, label = &quot;MARSS smoothed ± 95% CI&quot;,
+              xlabel = j == 3 ? &quot;Time step&quot; : &quot;&quot;, ylabel = taxa_names[j],
+              title = j == 1 ? &quot;MARSS state-space reconstruction across missing surveys&quot; : &quot;&quot;)
+    plot!(pj, t_grid, X_latent[:, j]; lw = 1.4, ls = :dash, color = :black, label = &quot;True latent&quot;)
+    scatter!(pj, obs_t, obs_y; ms = 2.6, color = :crimson, alpha = 0.7, label = &quot;Observed&quot;)
+    vline!(pj, [30, 58]; ls = :dot, color = :gray, label = j == 1 ? &quot;Missed survey&quot; : &quot;&quot;)
+    push!(p_list, pj)
+end
+plot(p_list...; layout = (3, 1), size = (860, 620))</code></pre><pre><code class="nohighlight hljs">Unconstrained B: logLik = -1.80, AICc = 50.43 (K = 21, n_obs = 213)
+Diagonal B null: logLik = -6.75, AICc = 45.94 (ΔAICc = -4.50)
+Resilience R∞:   estimated = 0.250 (true = 0.320)
+Reactivity R0:   estimated = -0.142 (true = -0.272)
+Press sens. S:   estimated = 10.221 (true = 7.926)
+Stoch. invar.:   estimated = 0.184 (true = 0.230)</code></pre><p><img src="../03_marss_edm_structural_files/figure-commonmark/cell-3-output-2.svg" alt/></p><h2 id="2.-Sugihara-et-al.-(2012):-mirage-correlations-and-Convergent-Cross-Mapping"><a class="docs-heading-anchor" href="#2.-Sugihara-et-al.-(2012):-mirage-correlations-and-Convergent-Cross-Mapping">2. Sugihara et al. (2012): mirage correlations &amp; Convergent Cross Mapping</a><a id="2.-Sugihara-et-al.-(2012):-mirage-correlations-and-Convergent-Cross-Mapping-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Sugihara-et-al.-(2012):-mirage-correlations-and-Convergent-Cross-Mapping" title="Permalink"></a></h2><p>In nonlinear coupled ecosystems, two causally linked species can exhibit near-zero or sign-reversing linear correlation (<strong>mirage correlation</strong>). We replicate the coupled logistic benchmark of Sugihara et al. (2012, <em>Science</em> 338:496–500):</p><p class="math-container">\[x_{t+1} = x_t (3.8 - 3.8 x_t), \qquad y_{t+1} = y_t (3.7 - 3.7 y_t - 0.08 x_t),\]</p><p>where <span>$x$</span> unidirectionally forces <span>$y$</span> (<span>$\beta_{yx} = 0.08, \beta_{xy} = 0$</span>). We first confirm low-dimensional nonlinear determinism via <code>simplex_projection</code> and <code>smap_nonlinearity</code>, then run <code>convergent_cross_mapping</code> with circular-shift surrogates.</p><pre><code class="language-julia hljs">N_edm = 220
+x_ts = Vector{Float64}(undef, N_edm)
+y_ts = Vector{Float64}(undef, N_edm)
+x_ts[1], y_ts[1] = 0.4, 0.2
+for t in 1:(N_edm - 1)
+    x_ts[t + 1] = x_ts[t] * (3.8 - 3.8 * x_ts[t])
+    y_ts[t + 1] = y_ts[t] * (3.7 - 3.7 * y_ts[t] - 0.08 * x_ts[t])
+end
+
+# Mirage correlation: linear Pearson r is small and unstable across sub-windows!
+r_all = cor(x_ts, y_ts)
+r_w1 = cor(x_ts[1:40], y_ts[1:40])
+r_w2 = cor(x_ts[81:120], y_ts[81:120])
+@printf(&quot;Linear Pearson r(x, y): overall = %+.3f, t=1..40: %+.3f, t=81..120: %+.3f\n&quot;,
+        r_all, r_w1, r_w2)
+
+sp = simplex_projection(y_ts; E = 1:6, lib = 1:110, pred = 111:N_edm)
+sm = smap_nonlinearity(y_ts; E = sp.E_opt, lib = 1:110, pred = 111:N_edm)
+ccm = convergent_cross_mapping(x_ts, y_ts; E = 2, lib_sizes = [20, 45, 80, 120, 160, 200],
+                               n_samples = 40, rng = Xoshiro(42), n_surrogates = 99)
+
+@printf(&quot;Simplex optimal E = %d (ρ = %.4f)\n&quot;, sp.E_opt, sp.best_rho)
+@printf(&quot;S-map nonlinearity: ρ(θ=0) = %.3f -&gt; max ρ(θ=%.1f) = %.3f (Δρ = +%.3f, nonlinear=%s)\n&quot;,
+        sm.rho_linear, sm.theta_opt, sm.rho_max, sm.delta_rho, sm.nonlinear)
+@printf(&quot;CCM x → y (M_y xmap x): ρ(20)=%.3f -&gt; ρ(200)=%.3f (converged=%s, p=%.3f)\n&quot;,
+        ccm.rho_x_causes_y[1], ccm.rho_x_causes_y[end], ccm.converged_x_causes_y, ccm.p_x_causes_y)
+@printf(&quot;CCM y → x (M_x xmap y): ρ(20)=%.3f -&gt; ρ(200)=%.3f (converged=%s, p=%.3f)\n&quot;,
+        ccm.rho_y_causes_x[1], ccm.rho_y_causes_x[end], ccm.converged_y_causes_x, ccm.p_y_causes_x)
+
+p_sm = plot(sm.thetas, sm.rho; lw = 2.2, marker = :circle, color = :darkorange,
+            xlabel = &quot;Localisation θ&quot;, ylabel = &quot;Forecast skill ρ&quot;,
+            title = &quot;S-map nonlinearity test (E = $(sp.E_opt))&quot;, label = &quot;y_t S-map&quot;)
+
+p_ccm = plot(ccm.lib_sizes, ccm.rho_x_causes_y; ribbon = 1.96 .* ccm.se_x_causes_y,
+             fillalpha = 0.2, lw = 2.4, marker = :circle, color = :forestgreen,
+             xlabel = &quot;Library size L&quot;, ylabel = &quot;Cross-map skill ρ&quot;,
+             title = &quot;Convergent Cross Mapping (x → y only)&quot;,
+             label = &quot;x causes y (M_y → x)&quot;)
+plot!(p_ccm, ccm.lib_sizes, ccm.rho_y_causes_x; ribbon = 1.96 .* ccm.se_y_causes_x,
+      fillalpha = 0.2, lw = 2.4, ls = :dash, marker = :square, color = :crimson,
+      label = &quot;y causes x (M_x → y)&quot;)
+
+plot(p_sm, p_ccm; layout = (1, 2), size = (920, 380))</code></pre><pre><code class="nohighlight hljs">Linear Pearson r(x, y): overall = -0.005, t=1..40: -0.038, t=81..120: +0.026
+Simplex optimal E = 1 (ρ = 0.9967)
+S-map nonlinearity: ρ(θ=0) = 0.814 -&gt; max ρ(θ=8.0) = 0.998 (Δρ = +0.184, nonlinear=true)
+CCM x → y (M_y xmap x): ρ(20)=0.044 -&gt; ρ(200)=0.574 (converged=true, p=0.010)
+CCM y → x (M_x xmap y): ρ(20)=-0.042 -&gt; ρ(200)=-0.084 (converged=false, p=0.870)</code></pre><p><img src="../03_marss_edm_structural_files/figure-commonmark/cell-4-output-2.svg" alt/></p><h2 id="3.-High-dimensional-structural-feasibility-\\Omega(A)-(Saavedra-et-al.-2017;-Song-et-al.-2018)"><a class="docs-heading-anchor" href="#3.-High-dimensional-structural-feasibility-\\Omega(A)-(Saavedra-et-al.-2017;-Song-et-al.-2018)">3. High-dimensional structural feasibility <span>$\Omega(A)$</span> (Saavedra et al. 2017; Song et al. 2018)</a><a id="3.-High-dimensional-structural-feasibility-\\Omega(A)-(Saavedra-et-al.-2017;-Song-et-al.-2018)-1"></a><a class="docs-heading-anchor-permalink" href="#3.-High-dimensional-structural-feasibility-\\Omega(A)-(Saavedra-et-al.-2017;-Song-et-al.-2018)" title="Permalink"></a></h2><p>For an <span>$S$</span>-species Lotka–Volterra community <span>$\dot{N} = N(r + A N)$</span>, the structural feasibility domain <span>$\Omega(A)$</span> is the fraction of intrinsic growth-rate directions yielding a positive interior equilibrium <span>$N^* = -A^{-1} r &gt; 0$</span>, equal to the <span>$S$</span>-dimensional normal orthant probability with covariance <span>$\Sigma = (A^\top A)^{-1}$</span>. Because <span>$\Omega(A)$</span> scales like <span>$\omega^S$</span> (often <span>$&lt; 10^{-8}$</span> for <span>$S \ge 12$</span>), naive spherical hit-and-miss sampling (<code>feasibility_domain</code>) returns zero hits, whereas Genz’s (1992) separation-of-variables quasi-Monte Carlo estimator (<code>feasibility_volume_genz</code>) remains accurate to <span>$S = 20+$</span> species.</p><p>We evaluate <code>feasibility_volume_genz</code> across:</p><ul><li>all 25 empirical plant networks in <strong>Kinlock (2019)</strong> (<span>$S = 3\text{–}8$</span>),</li><li>the 11-taxon mouse gut microbiota of <strong>Stein et al. (2013)</strong> (<span>$S = 11$</span>, where <code>feasibility_domain</code> struggles), and</li><li>synthetic competitive communities from <span>$S = 2$</span> up to <span>$S = 20$</span>.</li></ul><pre><code class="language-julia hljs">data_dir = joinpath(pkgdir(CommunityMatrices), &quot;data&quot;)
+kinlock = read_kinlock(joinpath(data_dir, &quot;kinlock2019&quot;, &quot;Data_PlantInteractionNetworks.csv&quot;))
+stein = read_stein(joinpath(data_dir, &quot;stein2013&quot;))
+
+# 1. Empirical Kinlock (2019) plant communities: Genz vs hit-and-miss Monte Carlo
+kin_S = Int[]
+kin_om_genz = Float64[]
+kin_om_mc = Float64[]
+for net in kinlock
+    a = alpha_from_rii(net)
+    g = feasibility_volume_genz(Xoshiro(1), a; n_samples = 8_000)
+    m = feasibility_domain(Xoshiro(1), a; samples = 40_000)
+    push!(kin_S, nspecies(a))
+    push!(kin_om_genz, g.ω)
+    push!(kin_om_mc, m.Ω_scaled)
+end
+@printf(&quot;Kinlock (2019) 25 networks: max |ω_Genz - ω_MC| = %.4f, median ω = %.3f\n&quot;,
+        maximum(abs.(kin_om_genz .- kin_om_mc)), median(kin_om_genz))
+
+# 2. Stein et al. (2013) 11-taxon gut microbiota
+g_stein = feasibility_volume_genz(Xoshiro(7), stein.alpha; n_samples = 16_000)
+@printf(&quot;Stein et al. (2013) 11-taxon gut microbiota: Ω = %.3e (± %.2e), ω = Ω^(1/11) = %.4f\n&quot;,
+        g_stein.Ω, g_stein.se, g_stein.ω)
+
+# 3. Scaling experiment: S = 2..20 competitive communities
+S_vals = [2, 4, 6, 8, 10, 12, 15, 20]
+rng_s = Xoshiro(99)
+om_genz_scale = Float64[]
+Om_genz_scale = Float64[]
+for S in S_vals
+    A_s = -Matrix{Float64}(I, S, S)
+    for i in 1:S, j in 1:S
+        i == j &amp;&amp; continue
+        A_s[i, j] = -0.25 * rand(rng_s) / sqrt(S)
+    end
+    gs = feasibility_volume_genz(Xoshiro(3), A_s; n_samples = 16_000)
+    push!(Om_genz_scale, gs.Ω)
+    push!(om_genz_scale, gs.ω)
+    @printf(&quot;  S = %2d: Ω = %.3e (± %.1e), ω = %.4f\n&quot;, S, gs.Ω, gs.se, gs.ω)
+end
+
+p_k = scatter(kin_om_mc, kin_om_genz; ms = 5, color = :teal,
+              xlabel = &quot;Hit-and-miss ω = Ω^(1/S)&quot;, ylabel = &quot;Genz (1992) ω = Ω^(1/S)&quot;,
+              title = &quot;Kinlock (2019) 25 plant networks&quot;, label = &quot;Empirical networks&quot;)
+plot!(p_k, [0.1, 0.7], [0.1, 0.7]; ls = :dash, color = :black, label = &quot;1:1 line&quot;)
+
+p_sc = plot(S_vals, log10.(Om_genz_scale); lw = 2.4, marker = :circle, color = :purple,
+            xlabel = &quot;Community richness S&quot;, ylabel = &quot;log₁₀ Ω(A)&quot;,
+            title = &quot;Genz scaling to S = 20 species&quot;, label = &quot;Competitive community&quot;)
+plot!(p_sc, S_vals, S_vals .* log10(0.5); lw = 1.8, ls = :dash, color = :gray,
+      label = &quot;Non-interacting 2⁻ˢ&quot;)
+
+plot(p_k, p_sc; layout = (1, 2), size = (920, 380))</code></pre><pre><code class="nohighlight hljs">Kinlock (2019) 25 networks: max |ω_Genz - ω_MC| = 0.0164, median ω = 0.467
+Stein et al. (2013) 11-taxon gut microbiota: Ω = 1.341e-08 (± 7.42e-09), ω = Ω^(1/11) = 0.1924
+  S =  2: Ω = 2.327e-01 (± 0.0e+00), ω = 0.4824
+  S =  4: Ω = 3.743e-02 (± 2.4e-06), ω = 0.4399
+  S =  6: Ω = 5.412e-03 (± 1.1e-06), ω = 0.4190
+  S =  8: Ω = 8.194e-04 (± 2.2e-07), ω = 0.4113
+  S = 10: Ω = 1.308e-04 (± 7.7e-08), ω = 0.4089
+  S = 12: Ω = 1.207e-05 (± 1.7e-08), ω = 0.3892
+  S = 15: Ω = 5.255e-07 (± 1.5e-09), ω = 0.3814
+  S = 20: Ω = 2.494e-09 (± 1.0e-11), ω = 0.3714</code></pre><p><img src="../03_marss_edm_structural_files/figure-commonmark/cell-5-output-2.svg" alt/></p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><ul><li>Genz, A. (1992). Numerical computation of multivariate normal probabilities. <em>Journal of Computational and Graphical Statistics</em>, 1(2), 141–149.</li><li>Holmes, E. E., Ward, E. J., &amp; Wills, K. (2012). MARSS: Multivariate Autoregressive State-Space Models for analyzing time-series data. <em>The R Journal</em>, 4(1), 11–19.</li><li>Kinlock, N. L. (2019). A meta-analysis of plant interaction networks. <em>Ecology</em>, 100, e02728.</li><li>Saavedra, S., Rohr, R. P., Bascompte, J., Godoy, O., Kraft, N. J., &amp; Levine, J. M. (2017). A structural approach for understanding multispecies coexistence. <em>Ecological Monographs</em>, 87(3), 470–486.</li><li>Song, C., Rohr, R. P., &amp; Saavedra, S. (2018). A guideline to study the feasibility domain of multi-trophic and changing ecological communities. <em>Journal of Theoretical Biology</em>, 450, 30–36.</li><li>Stein, R. R., Bucci, V., Toussaint, N. C., et al. (2013). Ecological modeling from time-series inference: insight into dynamics and stability of intestinal microbiota. <em>PLoS Computational Biology</em>, 9(12), e1003388.</li><li>Sugihara, G., &amp; May, R. M. (1990). Nonlinear forecasting as a way of distinguishing chaos from measurement error in time series. <em>Nature</em>, 344, 734–741.</li><li>Sugihara, G. (1994). Nonlinear forecasting for the classification of natural time series. <em>Phil. Trans. R. Soc. A</em>, 348, 477–495.</li><li>Sugihara, G., May, R., Ye, H., et al. (2012). Detecting causality in complex ecosystems. <em>Science</em>, 338(6106), 496–500.</li></ul></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../02_gut_microbiota/">« A gut microbiota under antibiotics</a><a class="docs-footer-nextpage" href="../../api/matrices/">Interaction matrices and Lotka–Volterra »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 3 December 2026 20:57">Thursday 3 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
