@@ -1,6 +1,6 @@
 name = "CommunityMatrices"
 uuid = "3505f67d-a59f-4cd0-9f89-8c0896458498"
-version = "0.2.0"
+version = "0.2.1"
 authors = ["Simon Frost"]
 
 [deps]
