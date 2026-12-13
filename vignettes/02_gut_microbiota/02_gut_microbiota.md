@@ -233,7 +233,7 @@ m = jacobian_profile(J)
  MRinf = m.MRinf, MR0 = m.MR0, MAmax = m.MAmax)
 ```
 
-    (Rinf = 0.06305951806270148, return_time = 15.858034293977283, R0 = 0.1856312718485403, Amax = 1.4519462534759764, tmax = 4.1, MRinf = 0.09108035781409002, MR0 = -0.45335049726082705, MAmax = 1.0)
+    (Rinf = 0.06305951806270148, return_time = 15.858034293977283, R0 = 0.1856312718485402, Amax = 1.451946253475977, tmax = 4.1, MRinf = 0.09108035781409002, MR0 = -0.45335049726082705, MAmax = 1.0)
 
 - **Slow return:** the asymptotic resilience is 0.063 per day, a return
   time of about 16 days.
@@ -271,7 +271,7 @@ at(t) = dist[findfirst(==(t), times)]
 (peak = maximum(dist), peak_day = times[argmax(dist)], day_23 = at(23.0), day_60 = at(60.0), day_120 = at(120.0))
 ```
 
-    (peak = 2.7541835353664137, peak_day = 8.5, day_23 = 2.130166972847733, day_60 = 0.8851348149703921, day_120 = 0.04312846280235173)
+    (peak = 2.7541835353664137, peak_day = 8.5, day_23 = 2.1301669728477335, day_60 = 0.8851348149703917, day_120 = 0.043128462802352344)
 
 - **The displacement keeps growing after the pulse ends.** It peaks at
   about 2.8 log10 units around day 8, the transient amplification that
@@ -384,7 +384,7 @@ short_windows = [resilience(smap_jacobians(Xsim[s:(s + 10), :]; theta = 0.0, tim
  from_11_days_median = median(short_windows), from_11_days_range = extrema(short_windows))
 ```
 
-    (true_Rinf = 0.06305951806270148, from_500_days = 0.06811233948466101, relative_error_of_J = 0.9268124981741833, from_11_days_median = -0.007026155025189483, from_11_days_range = (-0.5754211286062723, 0.41343949650662937))
+    (true_Rinf = 0.06305951806270148, from_500_days = 0.06811233948469489, relative_error_of_J = 0.9268124981735367, from_11_days_median = -0.007026155024834146, from_11_days_range = (-0.5754211286049503, 0.41343949650547085))
 
 ``` julia
 plot([fill(1, length(long)); fill(2, length(short_windows))], [long; short_windows]; seriestype = :scatter,
@@ -456,7 +456,7 @@ invtab
   stopped.
 - **They cannot support data-driven Jacobians.** That would need long,
   evenly spaced series with many more samples than taxa. Long
-  perturbation studies such as MDSINE2 (Bucci et al.
+  perturbation studies such as MDSINE (Bucci et al.
   2016) come closer.
 
 ## Caveats
