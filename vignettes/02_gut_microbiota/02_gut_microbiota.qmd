@@ -313,7 +313,7 @@ invtab
   after the amplification) is as long as the whole series. The observed communities had not
   recovered when sampling stopped.
 - **They cannot support data-driven Jacobians.** That would need long, evenly spaced series
-  with many more samples than taxa. Long perturbation studies such as MDSINE2 (Bucci et al.
+  with many more samples than taxa. Long perturbation studies such as MDSINE (Bucci et al.
   2016) come closer.
 
 ## Caveats
