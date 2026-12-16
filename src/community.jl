@@ -72,3 +72,13 @@ function ResilienceCore.jacobian(c::GLVCommunity)
     idx = present_species(c)
     return matrix(jacobian(pressed(c, c.factors); N = c.N))[idx, idx]
 end
+
+function EcologicalInterfaces.evaluate_resilience(
+        def::EcologicalInterfaces.StructuralStabilityResilience,
+        c::GLVCommunity; kwargs...
+    )
+    idx = present_species(c)
+    a_sub = length(idx) == nspecies(c.alpha) ? pressed(c, c.factors) :
+        subcommunity(pressed(c, c.factors), idx)
+    return EcologicalInterfaces.evaluate_resilience(def, a_sub; kwargs...)
+end

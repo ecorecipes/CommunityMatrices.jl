@@ -28,6 +28,7 @@ module CommunityMatrices
 
 using CSV: CSV
 using DataFrames: DataFrame, groupby, rename!
+using EcologicalInterfaces: EcologicalInterfaces
 using LinearAlgebra: I, Diagonal, Symmetric, UniformScaling, cholesky, diag, diagind, dot, eigen,
     eigvals, issuccess, lu, mul!, norm, pinv, qr, svd
 using Statistics: mean, std
@@ -55,6 +56,7 @@ export MatrixMetadata, InteractionMatrix, matrix, matrix_metadata, taxa, nspecie
     isfeasible, Jacobian, CommunityMatrix, per_capita, FluxMatrix, SignedDigraph, unknown_links, signed_digraph,
     ProbabilisticNetwork, subcommunity, invasion_rates, steady_state, glv_trajectory
 export feasibility_domain, feasibility_volume_genz, structural_vector, feasibility_angle, sign_diagram
+export niche_fitness_decomposition, rstar_thresholds, effective_interaction_matrix
 export smap_jacobians, invariability
 export MARSSSpec, MARSSFit, fit_marss, marss_jacobian
 export delay_embedding, simplex_projection, smap_nonlinearity, convergent_cross_mapping
